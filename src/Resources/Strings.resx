@@ -1,0 +1,437 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UpdateManager" xml:space="preserve">
+    <value>KeeMan Update Manager</value>
+  </data>
+  <data name="MenuOpen" xml:space="preserve">
+    <value>&amp;Update Manager...</value>
+  </data>
+  <data name="MenuRestart" xml:space="preserve">
+    <value>&amp;Restart KeePass</value>
+  </data>
+  <data name="ButtonInPluginsForm" xml:space="preserve">
+    <value>&amp;KeeMan...</value>
+  </data>
+  <data name="UpdatesAvailableFmt1" xml:space="preserve">
+    <value>{0} update available</value>
+  </data>
+  <data name="UpdatesAvailableFmtN" xml:space="preserve">
+    <value>{0} updates available</value>
+  </data>
+  <data name="AskOpenManager" xml:space="preserve">
+    <value>Open the update manager now?</value>
+  </data>
+  <data name="NoUpdates" xml:space="preserve">
+    <value>All plugins and languages are up to date.</value>
+  </data>
+  <data name="ColUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>(All categories)</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>All plugins</value>
+  </data>
+  <data name="FilterUpdates" xml:space="preserve">
+    <value>Updates available</value>
+  </data>
+  <data name="FilterPending" xml:space="preserve">
+    <value>Pending changes</value>
+  </data>
+  <data name="StUpdate" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="StNoDownload" xml:space="preserve">
+    <value>Website only</value>
+  </data>
+  <data name="StNotInCatalog" xml:space="preserve">
+    <value>Installed (not in the plugin index)</value>
+  </data>
+  <data name="StPendingInstall" xml:space="preserve">
+    <value>Will be installed</value>
+  </data>
+  <data name="StPendingUpdate" xml:space="preserve">
+    <value>Will be updated</value>
+  </data>
+  <data name="StPendingUninstall" xml:space="preserve">
+    <value>Will be removed</value>
+  </data>
+  <data name="BtnInstall" xml:space="preserve">
+    <value>&amp;Install</value>
+  </data>
+  <data name="BtnUpdate" xml:space="preserve">
+    <value>&amp;Update</value>
+  </data>
+  <data name="BtnUninstall" xml:space="preserve">
+    <value>Uninstal&amp;l</value>
+  </data>
+  <data name="BtnUndo" xml:space="preserve">
+    <value>U&amp;ndo</value>
+  </data>
+  <data name="BtnWebsite" xml:space="preserve">
+    <value>&amp;Website</value>
+  </data>
+  <data name="BtnUpdateAll" xml:space="preserve">
+    <value>Update &amp;all</value>
+  </data>
+  <data name="BtnApplyRestart" xml:space="preserve">
+    <value>Apply &amp;&amp; &amp;Restart</value>
+  </data>
+  <data name="BannerDesc" xml:space="preserve">
+    <value>Here you can search, install, update and remove KeePass plugins.</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Similar" xml:space="preserve">
+    <value>Similar plugins</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="SourceCode" xml:space="preserve">
+    <value>Source code</value>
+  </data>
+  <data name="InstalledFile" xml:space="preserve">
+    <value>Installed file</value>
+  </data>
+  <data name="IntegrityLabel" xml:space="preserve">
+    <value>Integrity</value>
+  </data>
+  <data name="LoadingCatalog" xml:space="preserve">
+    <value>Loading plugin index...</value>
+  </data>
+  <data name="CheckingVersions" xml:space="preserve">
+    <value>Checking version files...</value>
+  </data>
+  <data name="CatalogFmt" xml:space="preserve">
+    <value>{0}, {1} installed, {2}</value>
+  </data>
+  <data name="PluginsAvailableFmt1" xml:space="preserve">
+    <value>{0} plugin available</value>
+  </data>
+  <data name="PluginsAvailableFmtN" xml:space="preserve">
+    <value>{0} plugins available</value>
+  </data>
+  <data name="UpdateCountFmt1" xml:space="preserve">
+    <value>{0} update</value>
+  </data>
+  <data name="UpdateCountFmtN" xml:space="preserve">
+    <value>{0} updates</value>
+  </data>
+  <data name="CatalogOffline" xml:space="preserve">
+    <value>offline: using cached data</value>
+  </data>
+  <data name="DownloadingFmt" xml:space="preserve">
+    <value>Downloading {0}...</value>
+  </data>
+  <data name="PendingFmt1" xml:space="preserve">
+    <value>{0} pending change - applied when KeePass restarts.</value>
+  </data>
+  <data name="PendingFmtN" xml:space="preserve">
+    <value>{0} pending changes - applied when KeePass restarts.</value>
+  </data>
+  <data name="CatalogLoadFailed" xml:space="preserve">
+    <value>The plugin index could not be loaded.</value>
+  </data>
+  <data name="CatalogNotAttestedFmt" xml:space="preserve">
+    <value>The plugin index (plugins.json) could not be verified as built by its GitHub workflow: {0}</value>
+  </data>
+  <data name="NoDownload" xml:space="preserve">
+    <value>This plugin has no direct download. Please use its website.</value>
+  </data>
+  <data name="EmptyDownload" xml:space="preserve">
+    <value>The download is empty.</value>
+  </data>
+  <data name="HtmlInsteadOfFile" xml:space="preserve">
+    <value>The server returned a web page instead of a plugin file.</value>
+  </data>
+  <data name="UnknownFileType" xml:space="preserve">
+    <value>Unknown file type of the download</value>
+  </data>
+  <data name="NoPluginInArchive" xml:space="preserve">
+    <value>The archive does not contain a .plgx or .dll plugin.</value>
+  </data>
+  <data name="HashVerified" xml:space="preserve">
+    <value>SHA-256 verified</value>
+  </data>
+  <data name="HashMismatch" xml:space="preserve">
+    <value>SHA-256 mismatch, installed after confirmation</value>
+  </data>
+  <data name="HashMismatchCancelled" xml:space="preserve">
+    <value>Cancelled because of a SHA-256 mismatch.</value>
+  </data>
+  <data name="MismatchIntroFmt" xml:space="preserve">
+    <value>The SHA-256 hash of the download of {0} does not match the hash from {1}.</value>
+  </data>
+  <data name="MismatchCatalogCauses" xml:space="preserve">
+    <value>Possible causes: the author has published a new file under the same address since the plugin index was last updated, the release file was replaced, or the plugin index contains a wrong hash. Refreshing and trying again often helps.</value>
+  </data>
+  <data name="MismatchPublisherCauses" xml:space="preserve">
+    <value>Warning: the downloaded file differs from the file the author published. Possible causes: a manipulated server or proxy, or a corrupted download. Continuing is not recommended.</value>
+  </data>
+  <data name="MismatchAsk" xml:space="preserve">
+    <value>Install anyway?</value>
+  </data>
+  <data name="InsecureIntroFmt" xml:space="preserve">
+    <value>Warning: {0} is downloaded WITHOUT ENCRYPTION (http):</value>
+  </data>
+  <data name="InsecureRisk" xml:space="preserve">
+    <value>Anyone on the network path (public Wi-Fi, router, proxy, provider) can swap the file unnoticed. A plugin runs inside KeePass with full access to your databases and passwords.</value>
+  </data>
+  <data name="InsecureHashOkFmt" xml:space="preserve">
+    <value>The SHA-256 hash matches the one from {0}. This lowers the risk, but only as far as that hash itself can be trusted.</value>
+  </data>
+  <data name="InsecureNoHash" xml:space="preserve">
+    <value>There is no published hash to check the file against. Installing is not recommended.</value>
+  </data>
+  <data name="InsecureCancelled" xml:space="preserve">
+    <value>Cancelled because the download was not encrypted.</value>
+  </data>
+  <data name="HashNotAvailable" xml:space="preserve">
+    <value>no published hash available</value>
+  </data>
+  <data name="HashUncheckedFmt" xml:space="preserve">
+    <value>SHA-256 unchecked ({0} only knows an older version), installed after confirmation</value>
+  </data>
+  <data name="UncheckedIntroFmt" xml:space="preserve">
+    <value>The download of {0} could not be checked: {1} only has a SHA-256 hash for version {2}, but the downloaded file is newer, and no other source confirms it.</value>
+  </data>
+  <data name="UncheckedCauses" xml:space="preserve">
+    <value>Usually the new version has just not been added to the list yet; after its next update it can be installed checked. But the file may also come from someone with access to the author's account. If in doubt, wait and try again later.</value>
+  </data>
+  <data name="UncheckedCancelled" xml:space="preserve">
+    <value>Cancelled because the download could not be checked.</value>
+  </data>
+  <data name="HashLookupFailedFmt" xml:space="preserve">
+    <value>SHA-256 unchecked (hash could not be retrieved: {0}), installed after confirmation</value>
+  </data>
+  <data name="LookupFailedIntroFmt" xml:space="preserve">
+    <value>The download of {0} could not be checked: the published SHA-256 hash could not be retrieved ({1}).</value>
+  </data>
+  <data name="LookupFailedCauses" xml:space="preserve">
+    <value>Usually the server is busy or its query limit has been reached (GitHub allows 60 queries per hour). The file itself has not been checked. If in doubt, wait and try again later.</value>
+  </data>
+  <data name="Expected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="Actual" xml:space="preserve">
+    <value>Actual</value>
+  </data>
+  <data name="InstallerManaged" xml:space="preserve">
+    <value>This plugin was installed by its own setup program. Please uninstall it via its uninstaller (Windows Settings &gt; Apps).</value>
+  </data>
+  <data name="InstallerManagedUpdate" xml:space="preserve">
+    <value>This plugin was installed by its own setup program. Overwrite its files anyway?</value>
+  </data>
+  <data name="OutsidePluginsFolder" xml:space="preserve">
+    <value>The plugin file is not located in KeePass' Plugins folder.</value>
+  </data>
+  <data name="ConfirmUninstallSelf" xml:space="preserve">
+    <value>Remove KeeMan itself?</value>
+  </data>
+  <data name="StageFailedFmt" xml:space="preserve">
+    <value>{0} could not be prepared:</value>
+  </data>
+  <data name="RestartFailed" xml:space="preserve">
+    <value>KeePass could not be closed for a restart.</value>
+  </data>
+  <data name="HelperFailed" xml:space="preserve">
+    <value>The KeeMan restart helper could not be started.</value>
+  </data>
+  <data name="HelperClosing" xml:space="preserve">
+    <value>Closing KeePass …</value>
+  </data>
+  <data name="HelperApplying" xml:space="preserve">
+    <value>Applying changes …</value>
+  </data>
+  <data name="HelperApplyingAdmin" xml:space="preserve">
+    <value>Applying changes – please confirm the Windows prompt …</value>
+  </data>
+  <data name="HelperStarting" xml:space="preserve">
+    <value>Restarting KeePass …</value>
+  </data>
+  <data name="HelperApplied" xml:space="preserve">
+    <value>Changes applied.</value>
+  </data>
+  <data name="HelperRestarted" xml:space="preserve">
+    <value>KeePass has been restarted.</value>
+  </data>
+  <data name="ClosePendingQuestion" xml:space="preserve">
+    <value>There are pending changes. Apply them now by restarting KeePass?&#xD;&#xA;&#xD;&#xA;Yes: apply now and restart&#xD;&#xA;No: apply when KeePass is closed&#xD;&#xA;Cancel: back to the update manager</value>
+  </data>
+  <data name="ResultTitle" xml:space="preserve">
+    <value>KeeMan: changes applied</value>
+  </data>
+  <data name="NotifyApplied" xml:space="preserve">
+    <value>Changes applied:
+{0}
+Click to open the update manager.</value>
+  </data>
+  <data name="NotifyAppliedNotes" xml:space="preserve">
+    <value>Changes applied:
+{0}
+Click for the release notes.</value>
+  </data>
+  <data name="AskOpenReleaseNotes" xml:space="preserve">
+    <value>Open the release notes in the browser?</value>
+  </data>
+  <data name="NotifyAppliedErrors" xml:space="preserve">
+    <value>Some changes failed. Click for details.</value>
+  </data>
+  <data name="NotifyUpdates" xml:space="preserve">
+    <value>{0}: {1}. Click to open the update manager.</value>
+  </data>
+  <data name="ChangeInstalled" xml:space="preserve">
+    <value>installed</value>
+  </data>
+  <data name="ChangeUpdated" xml:space="preserve">
+    <value>updated</value>
+  </data>
+  <data name="ChangeRemoved" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="ResultErrorsTitle" xml:space="preserve">
+    <value>KeeMan: some changes failed</value>
+  </data>
+  <data name="HashSourceIndex" xml:space="preserve">
+    <value>Plugin Index</value>
+  </data>
+  <data name="ChangeRolledBackFmt" xml:space="preserve">
+    <value>{0}: not applied, the previous version is kept</value>
+  </data>
+  <data name="RememberPwHintFmt" xml:space="preserve">
+    <value>To reopen the database without the master password after a restart in the KeeMan update manager, KeePass needs the option "{0}" (Tools › Options › Security).</value>
+  </data>
+  <data name="LanguageNoHash" xml:space="preserve">
+    <value>SourceForge does not list a checksum for this translation; it was not installed.</value>
+  </data>
+  <data name="LanguageNotInArchiveFmt" xml:space="preserve">
+    <value>The download does not contain a valid {0}.</value>
+  </data>
+  <data name="FilterAllLanguages" xml:space="preserve">
+    <value>All languages</value>
+  </data>
+  <data name="ColLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="BtnActivate" xml:space="preserve">
+    <value>A&amp;ctivate</value>
+  </data>
+  <data name="StPendingActivate" xml:space="preserve">
+    <value>Will be activated</value>
+  </data>
+  <data name="LanguagesStatusFmt" xml:space="preserve">
+    <value>{0} languages available, {1} installed, {2}</value>
+  </data>
+  <data name="LoadingLanguages" xml:space="preserve">
+    <value>Loading translations from keepass.info...</value>
+  </data>
+  <data name="NotifyAppliedLanguages" xml:space="preserve">
+    <value>Changes applied:
+{0}
+Click to open the language window.</value>
+  </data>
+  <data name="LanguagesCategory" xml:space="preserve">
+    <value>Translations</value>
+  </data>
+  <data name="KpUpdateTitle" xml:space="preserve">
+    <value>KeePass update</value>
+  </data>
+  <data name="KpUpdateAskFmt" xml:space="preserve">
+    <value>KeePass {0} is available (installed: {1}).
+
+Update now? KeePass is closed for this, updated and started again; plugins, languages and settings are kept.</value>
+  </data>
+  <data name="KpUpdateHowSetup" xml:space="preserve">
+    <value>The update is installed with the official KeePass setup (signed by Dominik Reichl, checked against the hash published on keepass.info). Installing may require administrator rights.</value>
+  </data>
+  <data name="KpUpdateHowPortable" xml:space="preserve">
+    <value>The program files of this portable copy are replaced by those of the official ZIP package (checked against the hash published on keepass.info). The Plugins and Languages folders and the configuration file stay unchanged.</value>
+  </data>
+  <data name="KpUpdateMsi" xml:space="preserve">
+    <value>This KeePass was installed from the MSI package and cannot be updated automatically.</value>
+  </data>
+  <data name="KpUpdateMsiAskFmt" xml:space="preserve">
+    <value>KeePass {0} is available. This KeePass was installed from the MSI package and cannot be updated automatically.
+
+Open the download page?</value>
+  </data>
+  <data name="KpUpdateNotNewerFmt" xml:space="preserve">
+    <value>Version {0} is not newer than the running KeePass.</value>
+  </data>
+  <data name="KpUpdateDownloadingFmt" xml:space="preserve">
+    <value>Downloading {0}...</value>
+  </data>
+  <data name="KpUpdateVerifying" xml:space="preserve">
+    <value>Checking the download...</value>
+  </data>
+  <data name="KpUpdateNoHashFmt" xml:space="preserve">
+    <value>keepass.info lists no SHA-256 hash for {0} (or keepass.info could not be reached), so the download cannot be verified.</value>
+  </data>
+  <data name="KpUpdateInsecure" xml:space="preserve">
+    <value>The download was redirected to an unencrypted (http://) address.</value>
+  </data>
+  <data name="KpUpdateHashMismatchFmt" xml:space="preserve">
+    <value>The downloaded {0} does not match the SHA-256 hash published on keepass.info.</value>
+  </data>
+  <data name="KpUpdateBadSignatureFmt" xml:space="preserve">
+    <value>{0} does not carry a valid signature by the publisher of the installed KeePass.</value>
+  </data>
+  <data name="KpUpdateVersionMismatchFmt" xml:space="preserve">
+    <value>{0} does not contain KeePass {1}.</value>
+  </data>
+  <data name="KpUpdateFailedFmt" xml:space="preserve">
+    <value>KeePass was not updated:
+
+{0}
+
+Nothing was changed.</value>
+  </data>
+  <data name="KpUpdateNotAppliedFmt" xml:space="preserve">
+    <value>KeePass is still running version {0}; the update to version {1} was not installed.</value>
+  </data>
+  <data name="HelperUpdatingKeePassFmt" xml:space="preserve">
+    <value>Updating KeePass to version {0}...</value>
+  </data>
+  <data name="KpUpdateBusy" xml:space="preserve">
+    <value>KeePass is already being restarted. Please try again afterwards.</value>
+  </data>
+  <data name="KpUpToDateFmt" xml:space="preserve">
+    <value>KeePass {0} is up to date. No newer version is available.</value>
+  </data>
+  <data name="UcTipKpUpdateFmt" xml:space="preserve">
+    <value>Click to update KeePass to version {0}.</value>
+  </data>
+  <data name="UcTipKpDownloadPage" xml:space="preserve">
+    <value>Click to open the KeePass download page.</value>
+  </data>
+  <data name="UcTipKpUpToDateFmt" xml:space="preserve">
+    <value>KeePass {0} is up to date.</value>
+  </data>
+  <data name="UcTipPluginUpdate" xml:space="preserve">
+    <value>Click to show the plugin updates.</value>
+  </data>
+  <data name="UcTipPlugins" xml:space="preserve">
+    <value>Click to open the plugin window.</value>
+  </data>
+  <data name="UcTipLanguageUpdate" xml:space="preserve">
+    <value>Click to show the translation updates.</value>
+  </data>
+  <data name="UcTipLanguages" xml:space="preserve">
+    <value>Click to open the translations window.</value>
+  </data>
+</root>

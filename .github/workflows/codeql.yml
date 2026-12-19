@@ -1,0 +1,83 @@
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-csharp:
+    name: Analyze C#
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    # Same KeePass commit as build.yml, so KeePass types resolve in the analysis
+    - name: Checkout KeePass sources
+      run: git init KeePass2.x && git -C KeePass2.x fetch --depth 1 https://github.com/dlech/KeePass2.x.git 48609577304f364145717d7b93bf4c5a6ad7eff9 && git -C KeePass2.x checkout --detach FETCH_HEAD
+      shell: cmd
+
+    - name: Set up .NET Framework
+      run: |
+        winget install Microsoft.DotNet.Framework.DeveloperPack.4.6 -e -s winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+      shell: cmd
+
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v3
+
+    # Built before CodeQL starts tracing, so only KeeMan's own code is analyzed
+    - name: Build KeePass
+      run: |
+        msbuild KeePass2.x/KeePass/KeePass_N48.csproj /p:Configuration=Release
+      shell: cmd
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v4
+      with:
+        languages: csharp
+        build-mode: manual
+        queries: security-and-quality
+
+    - name: Build KeeMan
+      run: .\build.ps1 -KeePassDir "$PWD\KeePass2.x\Build\KeePass\Release"
+      shell: powershell
+
+    - name: Perform CodeQL analysis
+      uses: github/codeql-action/analyze@v4
+      with:
+        category: /language:csharp
+
+  analyze-actions:
+    name: Analyze GitHub Actions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v4
+      with:
+        languages: actions
+        build-mode: none
+        queries: security-and-quality
+
+    - name: Perform CodeQL analysis
+      uses: github/codeql-action/analyze@v4
+      with:
+        category: /language:actions

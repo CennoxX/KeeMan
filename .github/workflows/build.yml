@@ -1,0 +1,56 @@
+name: Build KeeMan
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    # Pinned commit of dlech/KeePass2.x (branch VS2026); update deliberately
+    - name: Checkout KeePass sources
+      run: git init KeePass2.x && git -C KeePass2.x fetch --depth 1 https://github.com/dlech/KeePass2.x.git 48609577304f364145717d7b93bf4c5a6ad7eff9 && git -C KeePass2.x checkout --detach FETCH_HEAD
+      shell: cmd
+
+    - name: Set up .NET Framework
+      run: |
+        winget install Microsoft.DotNet.Framework.DeveloperPack.4.6 -e -s winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+      shell: cmd
+
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v3
+
+    - name: Build KeePass
+      run: |
+        msbuild KeePass2.x/KeePass/KeePass_N48.csproj /p:Configuration=Release
+      shell: cmd
+
+    - name: Build KeeMan
+      run: .\build.ps1 -KeePassDir "$PWD\KeePass2.x\Build\KeePass\Release"
+      shell: powershell
+
+    - name: Archive KeeMan.plgx
+      uses: actions/upload-artifact@v7
+      with:
+        name: KeeMan-plgx
+        path: dist/KeeMan.plgx
+
+    - name: Publish release
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: gh release create "$env:GITHUB_REF_NAME" dist/KeeMan.plgx --title "KeeMan $env:GITHUB_REF_NAME" --generate-notes
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
