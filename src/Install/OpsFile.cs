@@ -74,8 +74,8 @@ namespace KeeMan.Install
 		public static string Write(List<PendingChange> l, string strFileName, out string strHash)
 		{
 			List<PendingChange> lOrdered = new List<PendingChange>();
-			foreach (PendingChange pc in l) { if (KeePassUpdater.IsKeePassUpdate(pc)) lOrdered.Add(pc); }
-			foreach (PendingChange pc in l) { if (!KeePassUpdater.IsKeePassUpdate(pc)) lOrdered.Add(pc); }
+			lOrdered.AddRange(l.Where(pc => KeePassUpdater.IsKeePassUpdate(pc)));
+			lOrdered.AddRange(l.Where(pc => !KeePassUpdater.IsKeePassUpdate(pc)));
 
 			StringBuilder sb = new StringBuilder();
 			sb.Append(Header + "\r\n");

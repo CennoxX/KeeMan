@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
@@ -252,18 +253,20 @@ namespace KeeMan.Core
 		{
 			try
 			{
-				X509Certificate2 c = new X509Certificate2(X509Certificate.CreateFromSignedFile(strFile));
-				X509Certificate2Collection col = new X509Certificate2Collection();
-				col.Import(strFile);
-				X509Chain ch = new X509Chain();
-				ch.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-				ch.ChainPolicy.VerificationFlags = X509VerificationFlags.IgnoreNotTimeValid |
-					X509VerificationFlags.IgnoreCtlNotTimeValid;
-				ch.ChainPolicy.ExtraStore.AddRange(col);
-				if (!ch.Build(c)) return null;
-				X509Certificate2 r = ch.ChainElements[ch.ChainElements.Count - 1].Certificate;
-				if (r.Subject != r.Issuer) return null;
-				return r.Thumbprint.ToUpperInvariant();
+				using (X509Certificate2 c = new X509Certificate2(X509Certificate.CreateFromSignedFile(strFile)))
+				using (X509Chain ch = new X509Chain())
+				{
+					X509Certificate2Collection col = new X509Certificate2Collection();
+					col.Import(strFile);
+					ch.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+					ch.ChainPolicy.VerificationFlags = X509VerificationFlags.IgnoreNotTimeValid |
+						X509VerificationFlags.IgnoreCtlNotTimeValid;
+					ch.ChainPolicy.ExtraStore.AddRange(col);
+					if (!ch.Build(c)) return null;
+					X509Certificate2 r = ch.ChainElements[ch.ChainElements.Count - 1].Certificate;
+					if (r.Subject != r.Issuer) return null;
+					return r.Thumbprint.ToUpperInvariant();
+				}
 			}
 			catch (Exception) { return null; }
 		}
@@ -442,10 +445,7 @@ namespace KeeMan.Core
 		/// <summary>Removes a pending KeePass update (its restart was called off).</summary>
 		internal static void DropPending()
 		{
-			foreach (PendingChange pc in Installer.Pending)
-			{
-				if (IsKeePassUpdate(pc)) Installer.Remove(pc);
-			}
+			foreach (PendingChange pc in Installer.Pending.Where(x => IsKeePassUpdate(x))) Installer.Remove(pc);
 			try { if (File.Exists(ExpectedFile)) File.Delete(ExpectedFile); }
 			catch (Exception) { }
 		}
@@ -462,9 +462,9 @@ namespace KeeMan.Core
 		{
 			try
 			{
-				foreach (PendingChange pc in l)
+				PendingChange pc = l.FirstOrDefault(x => IsKeePassUpdate(x));
+				if (pc != null)
 				{
-					if (!IsKeePassUpdate(pc)) continue;
 					File.WriteAllText(ExpectedFile, pc.Version ?? string.Empty);
 					return;
 				}

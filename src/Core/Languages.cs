@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -201,10 +202,8 @@ namespace KeeMan.Core
 			List<string> lFiles;
 			lock (g_oSync) { lFiles = new List<string>(g_dFlags.Values); }
 			int n = 0;
-			HashSet<string> hsDone = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-			foreach (string strFile in lFiles)
+			foreach (string strFile in lFiles.Distinct(StringComparer.OrdinalIgnoreCase))
 			{
-				if (!hsDone.Add(strFile)) continue;
 				string p = Path.Combine(FlagDirectory, strFile);
 				if (File.Exists(p)) continue;
 				try
@@ -233,16 +232,11 @@ namespace KeeMan.Core
 		/// <summary>"A (2.x), B (1.x)" -> "A"; translators without marker count for both.</summary>
 		private static List<string> Translators(string strCell)
 		{
-			List<string> l = new List<string>();
-			foreach (string strPart in HtmlText(strCell).Split(','))
-			{
-				string t = strPart.Trim();
-				if (t.EndsWith("(1.x)", StringComparison.Ordinal)) continue;
+			return HtmlText(strCell).Split(',').Select(s => s.Trim())
+				.Where(s => !s.EndsWith("(1.x)", StringComparison.Ordinal))
 				// "(2.x)", "(2.x & 1.x)": for 2.x as well; the marker is not shown
-				t = Regex.Replace(t, @"\s*\((?:2\.x|2\.x & 1\.x|1\.x & 2\.x)\)$", string.Empty).Trim();
-				if (t.Length > 0) l.Add(t);
-			}
-			return l;
+				.Select(s => Regex.Replace(s, @"\s*\((?:2\.x|2\.x & 1\.x|1\.x & 2\.x)\)$", string.Empty).Trim())
+				.Where(s => s.Length > 0).ToList();
 		}
 
 		/// <summary>MD5 that SourceForge's file feed lists for a translation's ZIP file, or null.</summary>
@@ -368,10 +362,9 @@ namespace KeeMan.Core
 			using (MemoryStream ms = new MemoryStream(dl.Data))
 			using (ZipArchive za = new ZipArchive(ms, ZipArchiveMode.Read))
 			{
-				foreach (ZipArchiveEntry e in za.Entries)
+				foreach (ZipArchiveEntry e in za.Entries.Where(x => (x.FullName.IndexOfAny(new char[] { '/', '\\' }) < 0) &&
+					x.FullName.EndsWith(".lngx", StringComparison.OrdinalIgnoreCase)))
 				{
-					if ((e.FullName.IndexOfAny(new char[] { '/', '\\' }) >= 0) ||
-						!e.FullName.EndsWith(".lngx", StringComparison.OrdinalIgnoreCase)) continue;
 					if (pbLngx != null) { pbLngx = null; break; } // more than one: unclear which
 					long lBudget = Net.MaxTextBytes;
 					pbLngx = Net.ReadZipEntry(e, ref lBudget);

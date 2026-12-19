@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace KeeMan.Core
@@ -26,7 +27,7 @@ namespace KeeMan.Core
 		public bool HasFooter;
 
 		/// <summary>Name/version entries in file order.</summary>
-		public List<KeyValuePair<string, string>> Entries = new List<KeyValuePair<string, string>>();
+		public readonly List<KeyValuePair<string, string>> Entries = new List<KeyValuePair<string, string>>();
 
 		/// <summary>
 		/// Data covered by the signature, as KeePass signs it: the trimmed
@@ -44,10 +45,9 @@ namespace KeeMan.Core
 			VersionFile vf = new VersionFile();
 			StringBuilder sbSigned = new StringBuilder();
 			bool bHeader = false;
-			foreach (string raw in text.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n'))
+			foreach (string line in text.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n')
+				.Select(s => s.Trim()).Where(s => s.Length > 0))
 			{
-				string line = raw.Trim();
-				if (line.Length == 0) continue;
 				if (!bHeader)
 				{
 					bHeader = true;

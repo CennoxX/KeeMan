@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace KeeMan.Infrastructure
@@ -165,10 +166,7 @@ namespace KeeMan.Infrastructure
 				if (!string.IsNullOrEmpty(str)) r.Add(str);
 				return r;
 			}
-			foreach (object x in l)
-			{
-				if (x != null) r.Add(x.ToString());
-			}
+			r.AddRange(l.Where(x => x != null).Select(x => x.ToString()));
 			return r;
 		}
 	}

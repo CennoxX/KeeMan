@@ -279,10 +279,7 @@ namespace KeeMan.UI
 		{
 			List<PluginRow> l = new List<PluginRow>();
 			Dictionary<CatalogPlugin, InstalledPlugin> d = new Dictionary<CatalogPlugin, InstalledPlugin>();
-			foreach (InstalledPlugin ip in m_lInstalled)
-			{
-				if (ip.Catalog != null) d[ip.Catalog] = ip;
-			}
+			foreach (InstalledPlugin ip in m_lInstalled.Where(x => x.Catalog != null)) d[ip.Catalog] = ip;
 			foreach (CatalogPlugin cp in m_lCatalog)
 			{
 				PluginRow r = new PluginRow();
@@ -291,9 +288,8 @@ namespace KeeMan.UI
 				if (d.TryGetValue(cp, out ip)) r.Inst = ip;
 				l.Add(r);
 			}
-			foreach (InstalledPlugin ip in m_lInstalled)
+			foreach (InstalledPlugin ip in m_lInstalled.Where(x => x.Catalog == null))
 			{
-				if (ip.Catalog != null) continue;
 				PluginRow r = new PluginRow();
 				r.Inst = ip;
 				l.Add(r);
@@ -346,6 +342,17 @@ namespace KeeMan.UI
 			public string ToolTip;
 		}
 
+		/// <summary>Is the row in the chosen group, filter and search?</summary>
+		private static bool IsShown(PluginRow r, string group, ListFilter f, string[] terms)
+		{
+			if ((group != null) && !string.Equals(r.Group, group, StringComparison.Ordinal)) return false;
+			if (f == ListFilter.Installed && r.Inst == null) return false;
+			if (f == ListFilter.Updates && !r.CanUpdate) return false;
+			if (f == ListFilter.NotInstalled && r.Inst != null) return false;
+			if (f == ListFilter.Pending && r.Pending == null) return false;
+			return r.Matches(terms);
+		}
+
 		/// <summary>
 		/// Shows the rows that match the search and filters. If the same plugins
 		/// are already listed, only changed cells are updated in place (no
@@ -364,15 +371,8 @@ namespace KeeMan.UI
 			ListFilter f = this.CurrentFilter;
 
 			List<ListEntry> lWanted = new List<ListEntry>();
-			foreach (PluginRow r in m_lRows)
+			foreach (PluginRow r in m_lRows.Where(x => IsShown(x, group, f, terms)))
 			{
-				if ((group != null) && !string.Equals(r.Group, group, StringComparison.Ordinal)) continue;
-				if (f == ListFilter.Installed && r.Inst == null) continue;
-				if (f == ListFilter.Updates && !r.CanUpdate) continue;
-				if (f == ListFilter.NotInstalled && r.Inst != null) continue;
-				if (f == ListFilter.Pending && r.Pending == null) continue;
-				if (!r.Matches(terms)) continue;
-
 				ListEntry le = new ListEntry();
 				le.Row = r;
 				le.Key = RowKey(r);
@@ -393,14 +393,8 @@ namespace KeeMan.UI
 				PluginRow r = (lvi.Tag as PluginRow);
 				if (r != null) dItems[RowKey(r)] = lvi;
 			}
-			bool bSameSet = (dItems.Count == lWanted.Count) && (m_lv.Items.Count == lWanted.Count);
-			if (bSameSet)
-			{
-				foreach (ListEntry le in lWanted)
-				{
-					if (!dItems.ContainsKey(le.Key)) { bSameSet = false; break; }
-				}
-			}
+			bool bSameSet = (dItems.Count == lWanted.Count) && (m_lv.Items.Count == lWanted.Count) &&
+				lWanted.All(le => dItems.ContainsKey(le.Key));
 
 			if (bSameSet) UpdateItemsInPlace(lWanted, dItems);
 			else RebuildItems(lWanted, selKeys);
@@ -693,8 +687,9 @@ namespace KeeMan.UI
 			else if ((p != null) && (p.Inst != null)) SetInstallMode(InstallMode.Uninstall);
 			else if ((p != null) && !p.CanDownload && (WebsiteOf(p) != null)) SetInstallMode(InstallMode.Website);
 			else SetInstallMode(InstallMode.Install);
+			bool bCanDownload = ((p != null) && p.CanDownload);
 			m_btnInstall.Enabled = ((m_installMode == InstallMode.Website) || (bIdle &&
-				((m_installMode != InstallMode.Install) || ((p != null) && p.CanDownload))));
+				((m_installMode != InstallMode.Install) || bCanDownload)));
 
 			// "Update" for selected plugins with an update; without such a
 			// selection "Update all", but only if there really are several
@@ -859,14 +854,8 @@ namespace KeeMan.UI
 		{
 			if (l.Count == 0 || m_bBusy) return;
 
-			foreach (PluginRow r in l.ToArray())
-			{
-				if ((r.Inst != null) && r.Inst.IsInstallerManaged)
-				{
-					if (!MessageService.AskYesNo(r.Title + ":\r\n" + Str.InstallerManagedUpdate, Str.UpdateManager, false))
-						l.Remove(r);
-				}
-			}
+			l.RemoveAll(r => (r.Inst != null) && r.Inst.IsInstallerManaged &&
+				!MessageService.AskYesNo(r.Title + ":\r\n" + Str.InstallerManagedUpdate, Str.UpdateManager, false));
 			if (l.Count == 0) return;
 
 			StageInBackground(l, delegate(PluginRow r) { return r.Title; },
@@ -891,10 +880,8 @@ namespace KeeMan.UI
 		/// <summary>Undoes the staged changes of the selection.</summary>
 		private void UndoSelected()
 		{
-			foreach (PluginRow r in SelectedRows())
-			{
-				if (r.Pending != null) Installer.Remove(r.Pending);
-			}
+			foreach (PendingChange pc in SelectedRows().Select(r => r.Pending).Where(x => x != null))
+				Installer.Remove(pc);
 			FillList();
 			FocusApply();
 		}
@@ -902,11 +889,10 @@ namespace KeeMan.UI
 		private void UninstallSelected()
 		{
 			List<string> errors = new List<string>();
-			foreach (PluginRow r in SelectedRows())
+			// Uninstalling KeeMan itself is confirmed first
+			foreach (PluginRow r in SelectedRows().Where(x => (x.Inst != null) && (x.Pending == null) &&
+				(!x.Inst.IsSelf || MessageService.AskYesNo(Str.ConfirmUninstallSelf, Str.UpdateManager, false))))
 			{
-				if (r.Inst == null || r.Pending != null) continue;
-				if (r.Inst.IsSelf && !MessageService.AskYesNo(Str.ConfirmUninstallSelf, Str.UpdateManager, false))
-					continue;
 				try { Installer.Add(Installer.CreateUninstall(r.Inst)); }
 				catch (Exception ex) { errors.Add(r.Title + ":\r\n" + ex.Message); }
 			}

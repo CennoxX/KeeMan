@@ -22,20 +22,20 @@ namespace KeeMan.Install
 	/// </summary>
 	internal sealed class PendingChange
 	{
-		public ChangeKind Kind;
-		public CatalogPlugin Catalog;
-		public InstalledPlugin Installed;
+		public ChangeKind Kind { get; set; }
+		public CatalogPlugin Catalog { get; set; }
+		public InstalledPlugin Installed { get; set; }
 		public string Version;
 		public HashResult Hash;
 		public string SourceUrl;
 
 		/// <summary>(staged source file, target path)</summary>
-		public List<KeyValuePair<string, string>> Copies = new List<KeyValuePair<string, string>>();
+		public readonly List<KeyValuePair<string, string>> Copies = new List<KeyValuePair<string, string>>();
 		/// <summary>SHA-256 of each staged source file (key: source path), computed from
 		/// the downloaded bytes before they were written; checked again right before copying.</summary>
-		public Dictionary<string, string> CopyHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-		public List<string> DeleteFiles = new List<string>();
-		public List<string> DeleteDirs = new List<string>();
+		public readonly Dictionary<string, string> CopyHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		public readonly List<string> DeleteFiles = new List<string>();
+		public readonly List<string> DeleteDirs = new List<string>();
 		/// <summary>KeePass update of a portable copy: Copies go into the KeePass
 		/// folder (never Plugins, Languages or the configuration).</summary>
 		public bool KeePassFiles;

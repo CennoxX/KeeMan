@@ -29,7 +29,8 @@ namespace KeeMan.Infrastructure
 			string s;
 			if ((g_dLang != null) && g_dLang.TryGetValue(strKey, out s) && !string.IsNullOrEmpty(s)) return s;
 			if ((g_dDefault != null) && g_dDefault.TryGetValue(strKey, out s)) return s;
-			return strKey;
+			// Missing text: show the key, marked (never used as a format string by intent)
+			return "[" + strKey + "]";
 		}
 
 		private static Dictionary<string, string> g_dPluginsForm = null;

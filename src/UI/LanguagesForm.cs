@@ -233,10 +233,11 @@ namespace KeeMan.UI
 			string strKey = "flag:" + Key(r);
 			ImageList il = m_lv.SmallImageList;
 			if (il.Images.ContainsKey(strKey)) return strKey;
-			Image imgFlag = Languages.GetFlag(r.IsEnglish ? null : r.Cat);
-			if (imgFlag == null) return null;
-			try
+			using (Image imgFlag = Languages.GetFlag(r.IsEnglish ? null : r.Cat))
 			{
+				if (imgFlag == null) return null;
+				try
+				{
 				// Flags are 31x21: scaled to the icon width, centered vertically
 				Size sz = il.ImageSize;
 				Bitmap bmp = new Bitmap(sz.Width, sz.Height);
@@ -244,14 +245,14 @@ namespace KeeMan.UI
 				{
 					g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
 					g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-					int h = Math.Max(1, Math.Min(sz.Height, (int)Math.Round(sz.Width * imgFlag.Height / (double)imgFlag.Width)));
+					int h = Math.Max(1, Math.Min(sz.Height, (int)Math.Round(sz.Width * (double)imgFlag.Height / imgFlag.Width)));
 					g.DrawImage(imgFlag, new Rectangle(0, (sz.Height - h) / 2, sz.Width, h));
 				}
 				il.Images.Add(strKey, bmp);
 				return strKey;
 			}
-			catch (Exception) { return null; }
-			finally { imgFlag.Dispose(); }
+				catch (Exception) { return null; }
+			}
 		}
 
 		private void RebuildRows()
@@ -331,9 +332,8 @@ namespace KeeMan.UI
 
 			m_lv.BeginUpdate();
 			m_lv.Items.Clear();
-			foreach (LangRow r in m_lRows)
+			foreach (LangRow r in m_lRows.Where(x => Matches(x, terms, f)))
 			{
-				if (!Matches(r, terms, f)) continue;
 				string strInst = (r.IsEnglish ? KPRes.BuiltInU : ((r.Inst != null) ? (r.Inst.Version ?? "?") : string.Empty));
 				string strAvail = ((!r.IsEnglish && (r.Cat != null) && r.Cat.CanDownload) ? r.Cat.Version : string.Empty);
 				string strAuthor = AuthorOf(r);
@@ -465,10 +465,8 @@ namespace KeeMan.UI
 
 		private void UndoSelected()
 		{
-			foreach (LangRow r in SelectedRows())
+			foreach (PendingChange pc in SelectedRows().Select(r => r.Pending).Where(x => x != null))
 			{
-				PendingChange pc = r.Pending;
-				if (pc == null) continue;
 				Installer.Remove(pc);
 				KeyValuePair<string, string> kvp;
 				if (m_dActiveChange.TryGetValue(pc, out kvp))
@@ -511,9 +509,8 @@ namespace KeeMan.UI
 		private void UninstallSelected()
 		{
 			List<string> errors = new List<string>();
-			foreach (LangRow r in SelectedRows())
+			foreach (LangRow r in SelectedRows().Where(x => !x.IsEnglish && (x.Inst != null) && (x.Pending == null)))
 			{
-				if (r.IsEnglish || (r.Inst == null) || (r.Pending != null)) continue;
 				try
 				{
 					PendingChange pc = Installer.CreateUninstall(r.Inst);
@@ -561,11 +558,9 @@ namespace KeeMan.UI
 		{
 			if (AskPendingOnClose(e)) return;
 			// Only the language was changed: as in KeePass' own dialog
-			if (LanguageChanged && (Installer.PendingCount == 0))
-			{
-				if (MessageService.AskYesNo(KPRes.LanguageSelected + MessageService.NewParagraph +
-					KPRes.RestartKeePassQuestion, KPRes.SelectLanguage)) m_bRestartRequested = true;
-			}
+			if (LanguageChanged && (Installer.PendingCount == 0) && MessageService.AskYesNo(KPRes.LanguageSelected +
+				MessageService.NewParagraph + KPRes.RestartKeePassQuestion, KPRes.SelectLanguage))
+				m_bRestartRequested = true;
 		}
 	}
 }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 
 using KeeMan.Core;
@@ -250,10 +251,8 @@ namespace KeeMan.Install
 			if (!rel.TryGetValue("assets", out oAssets)) return null;
 			List<object> assets = (oAssets as List<object>);
 			if (assets == null) return null;
-			foreach (object o in assets)
+			foreach (Dictionary<string, object> a in assets.OfType<Dictionary<string, object>>())
 			{
-				Dictionary<string, object> a = (o as Dictionary<string, object>);
-				if (a == null) continue;
 				string name = Json.GetString(a, "name");
 				if (!string.IsNullOrEmpty(name) && rx.IsMatch(name))
 					return Json.GetString(a, "browser_download_url");
@@ -385,13 +384,9 @@ namespace KeeMan.Install
 			List<KeyValuePair<string, string>> lResult = new List<KeyValuePair<string, string>>();
 			using (ZipArchive za = new ZipArchive(new MemoryStream(pbZip), ZipArchiveMode.Read))
 			{
-				List<ZipArchiveEntry> files = new List<ZipArchiveEntry>();
-				foreach (ZipArchiveEntry e in za.Entries)
-				{
-					if (string.IsNullOrEmpty(e.Name)) continue; // folder
-					if (IsUnsafeEntry(e.FullName) || IsSourceOrJunk(e.FullName)) continue;
-					files.Add(e);
-				}
+				// Files only (an empty name is a folder)
+				List<ZipArchiveEntry> files = za.Entries.Where(x => !string.IsNullOrEmpty(x.Name) &&
+					!IsUnsafeEntry(x.FullName) && !IsSourceOrJunk(x.FullName)).ToList();
 
 				// Prefer PLGX files (compiled by KeePass for the local .NET)
 				List<ZipArchiveEntry> plgx = files.FindAll(delegate(ZipArchiveEntry e)
@@ -406,11 +401,9 @@ namespace KeeMan.Install
 					root = Shallowest(plgx);
 					take = plgx;
 					// Translations shipped next to the PLGX
-					foreach (ZipArchiveEntry e in files)
-					{
-						if (e.Name.EndsWith(".language.xml", StringComparison.OrdinalIgnoreCase) &&
-							!take.Contains(e)) take.Add(e);
-					}
+					foreach (ZipArchiveEntry e in files.Where(x => x.Name.EndsWith(".language.xml",
+						StringComparison.OrdinalIgnoreCase) && !take.Contains(x)))
+						take.Add(e);
 				}
 				else
 				{
@@ -459,24 +452,15 @@ namespace KeeMan.Install
 
 		private static string Shallowest(List<ZipArchiveEntry> l)
 		{
-			string best = null;
-			foreach (ZipArchiveEntry e in l)
-			{
-				string d = Dir(e.FullName);
-				if ((best == null) || (d.Split('/').Length < best.Split('/').Length)) best = d;
-			}
-			return (best ?? string.Empty);
+			// The first of the least deep folders (OrderBy is stable)
+			return (l.Select(e => Dir(e.FullName)).OrderBy(d => d.Split('/').Length).FirstOrDefault() ?? string.Empty);
 		}
 
 		public static string SafeName(string s)
 		{
 			if (string.IsNullOrEmpty(s)) return "Plugin";
-			StringBuilder sb = new StringBuilder();
-			foreach (char c in s)
-			{
-				if (char.IsLetterOrDigit(c) || (c == '-') || (c == '_') || (c == '.')) sb.Append(c);
-			}
-			string r = sb.ToString().Trim('.');
+			string r = new string(s.Where(c => char.IsLetterOrDigit(c) || (c == '-') || (c == '_') || (c == '.'))
+				.ToArray()).Trim('.');
 			return ((r.Length > 0) ? r : "Plugin");
 		}
 
@@ -516,7 +500,7 @@ namespace KeeMan.Install
 		internal static string InsecureQuestion(CatalogPlugin cp, DownloadResult dl, HashResult hr)
 		{
 			List<string> l = new List<string>();
-			foreach (Uri u in dl.InsecureUris) l.Add("    " + u.ToString());
+			foreach (Uri u in dl.InsecureUris) l.Add("    " + u);
 			string strHash = ((hr != null) && (hr.State == HashState.Verified)) ?
 				string.Format(Str.InsecureHashOkFmt, hr.Source) : Str.InsecureNoHash;
 			return string.Format(Str.InsecureIntroFmt, (cp != null) ? cp.Title : "?") + "\r\n" +
@@ -581,13 +565,8 @@ namespace KeeMan.Install
 		/// </summary>
 		public static void WriteReleaseNotesFile(List<PendingChange> l)
 		{
-			List<string> lRepos = new List<string>();
-			foreach (PendingChange pc in l)
-			{
-				if (pc.Kind != ChangeKind.Update) continue;
-				string r = GitHubRepo(pc);
-				if ((r != null) && !lRepos.Contains(r)) lRepos.Add(r);
-			}
+			List<string> lRepos = l.Where(pc => pc.Kind == ChangeKind.Update).Select(pc => GitHubRepo(pc))
+				.Where(r => r != null).Distinct().ToList();
 			try
 			{
 				if (lRepos.Count > 0) File.WriteAllLines(ReleaseNotesFile, lRepos.ToArray(), new UTF8Encoding(false));
@@ -633,11 +612,7 @@ namespace KeeMan.Install
 			try
 			{
 				if (!File.Exists(ReleaseNotesFile)) return l;
-				foreach (string s in File.ReadAllLines(ReleaseNotesFile, Encoding.UTF8))
-				{
-					string t = s.Trim();
-					if (t.Length > 0) l.Add(t);
-				}
+				l.AddRange(File.ReadAllLines(ReleaseNotesFile, Encoding.UTF8).Select(s => s.Trim()).Where(t => t.Length > 0));
 				File.Delete(ReleaseNotesFile);
 			}
 			catch (Exception) { }

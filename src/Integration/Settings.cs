@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 using KeePass.App.Configuration;
@@ -87,14 +88,11 @@ namespace KeeMan.Integration
 			try
 			{
 				// All keys: also catches keys of older versions
-				foreach (string k in KpReflection.GetCustomConfigKeys(c))
-				{
-					if (k.StartsWith(Prefix, StringComparison.Ordinal) && !lKeys.Contains(k)) lKeys.Add(k);
-				}
+				lKeys.AddRange(KpReflection.GetCustomConfigKeys(c).Where(k => k.StartsWith(Prefix, StringComparison.Ordinal)));
 			}
 			catch (Exception) { }
 
-			foreach (string k in lKeys)
+			foreach (string k in lKeys.Distinct())
 			{
 				try { c.SetString(k, null); }
 				catch (Exception) { }

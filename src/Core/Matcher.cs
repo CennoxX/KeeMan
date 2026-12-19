@@ -95,9 +95,8 @@ namespace KeeMan.Core
 			// Pass 0: exact plugin name as reported by KeePass (deterministic).
 			// Entries sharing a name (e.g. a plugin and its fork) are told apart
 			// by update URL, then by file name; otherwise later passes decide.
-			foreach (InstalledPlugin ip in lInst)
+			foreach (InstalledPlugin ip in lInst.Where(x => !string.IsNullOrEmpty(x.Name)))
 			{
-				if (string.IsNullOrEmpty(ip.Name)) continue;
 				List<CatalogPlugin> cands = lCat.FindAll(delegate(CatalogPlugin cp)
 				{
 					return !used.Contains(cp) && !IsOtherOrigin(ip, cp) && !string.IsNullOrEmpty(cp.PluginName) &&
@@ -135,17 +134,13 @@ namespace KeeMan.Core
 			}
 
 			// Pass 1: update URL
-			foreach (InstalledPlugin ip in lInst)
+			foreach (InstalledPlugin ip in lInst.Where(x => x.Catalog == null))
 			{
-				if (ip.Catalog != null) continue;
 				string u = NormUrl(ip.UpdateUrl);
 				if (u.Length == 0) continue;
 				CatalogPlugin hit = null;
 				int n = 0;
-				foreach (CatalogPlugin cp in lCat)
-				{
-					if (NormUrl(cp.UpdateUrl) == u) { hit = cp; ++n; }
-				}
+				foreach (CatalogPlugin cp in lCat.Where(x => NormUrl(x.UpdateUrl) == u)) { hit = cp; ++n; }
 				if ((n == 1) && !used.Contains(hit)) { ip.Catalog = hit; used.Add(hit); }
 			}
 
@@ -173,18 +168,17 @@ namespace KeeMan.Core
 		private static void MatchBy(List<InstalledPlugin> lInst, List<CatalogPlugin> lCat,
 			HashSet<CatalogPlugin> used, Func<InstalledPlugin, string> fInst, Func<CatalogPlugin, string> fCat)
 		{
-			foreach (InstalledPlugin ip in lInst)
+			foreach (InstalledPlugin ip in lInst.Where(x => x.Catalog == null))
 			{
-				if (ip.Catalog != null) continue;
 				string k = fInst(ip);
 				if (k.Length < 3) continue;
 
 				CatalogPlugin hit = null;
 				int n = 0;
-				foreach (CatalogPlugin cp in lCat)
+				foreach (CatalogPlugin cp in lCat.Where(x => !used.Contains(x) && !IsOtherOrigin(ip, x) && (fCat(x) == k)))
 				{
-					if (used.Contains(cp) || IsOtherOrigin(ip, cp)) continue;
-					if (fCat(cp) == k) { hit = cp; ++n; }
+					hit = cp;
+					++n;
 				}
 				if (n == 1) { ip.Catalog = hit; used.Add(hit); }
 			}

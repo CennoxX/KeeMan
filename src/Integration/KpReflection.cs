@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -17,6 +18,10 @@ namespace KeeMan.Integration
 	{
 		private const BindingFlags Bf = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 		private const BindingFlags BfStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+		// Internal KeePass types, compared by identity (not by name)
+		private static readonly Type TypePluginManager = typeof(KeePass.Program).Assembly.GetType("KeePass.Plugins.PluginManager");
+		private static readonly Type TypePluginInfo = typeof(KeePass.Program).Assembly.GetType("KeePass.Plugins.PluginInfo");
 
 		/// <summary>Names of controls in KeePass' plugins dialog (KeePass.Forms.PluginsForm).</summary>
 		internal static class PluginsForm
@@ -89,6 +94,7 @@ namespace KeeMan.Integration
 				FieldInfo fiKey = typeof(ToolStripItem).GetField("EventClick", BfStatic);
 				System.ComponentModel.EventHandlerList ehl = (piEvents.GetValue(tsi, null) as
 					System.ComponentModel.EventHandlerList);
+				if (ehl == null) return false;
 				Delegate d = ehl[fiKey.GetValue(null)];
 				if (d == null) return false;
 				foreach (Delegate x in d.GetInvocationList())
@@ -104,11 +110,10 @@ namespace KeeMan.Integration
 		/// missing); false if neither exists.</summary>
 		public static bool InvokeFileExit(Form mf)
 		{
-			foreach (string strName in new string[] { "OnFileExit", "OnTrayExit" })
+			MethodInfo mi = new string[] { "OnFileExit", "OnTrayExit" }.Select(n => mf.GetType().GetMethod(n, Bf, null,
+				new Type[] { typeof(object), typeof(EventArgs) }, null)).FirstOrDefault(m => m != null);
+			if (mi != null)
 			{
-				MethodInfo mi = mf.GetType().GetMethod(strName, Bf, null,
-					new Type[] { typeof(object), typeof(EventArgs) }, null);
-				if (mi == null) continue;
 				mi.Invoke(mf, new object[] { mf, EventArgs.Empty });
 				return true;
 			}
@@ -239,7 +244,7 @@ namespace KeeMan.Integration
 
 			foreach (FieldInfo fi in t.GetFields(Bf))
 			{
-				if (fi.FieldType.FullName == "KeePass.Plugins.PluginManager") return fi.GetValue(mf);
+				if ((TypePluginManager != null) && (fi.FieldType == TypePluginManager)) return fi.GetValue(mf);
 			}
 			return null;
 		}
@@ -286,7 +291,7 @@ namespace KeeMan.Integration
 
 		public static bool IsPluginInfo(object o)
 		{
-			return ((o != null) && (o.GetType().FullName == "KeePass.Plugins.PluginInfo"));
+			return ((o != null) && (TypePluginInfo != null) && (o.GetType() == TypePluginInfo));
 		}
 	}
 }

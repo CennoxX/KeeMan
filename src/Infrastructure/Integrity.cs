@@ -124,17 +124,12 @@ namespace KeeMan.Infrastructure
 			if (!rel.TryGetValue("assets", out oAssets)) return null;
 			List<object> assets = oAssets as List<object>;
 			if (assets == null) return null;
-			foreach (object o in assets)
-			{
-				Dictionary<string, object> a = o as Dictionary<string, object>;
-				if (a == null) continue;
-				if (!string.Equals(Json.GetString(a, "name"), asset, StringComparison.OrdinalIgnoreCase))
-					continue;
-				string dg = Json.GetString(a, "digest"); // "sha256:<hex>"
-				if (string.IsNullOrEmpty(dg) || !dg.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null;
-				return NormHex(dg.Substring(7));
-			}
-			return null;
+			Dictionary<string, object> a = assets.OfType<Dictionary<string, object>>().FirstOrDefault(x =>
+				string.Equals(Json.GetString(x, "name"), asset, StringComparison.OrdinalIgnoreCase));
+			if (a == null) return null;
+			string dg = Json.GetString(a, "digest"); // "sha256:<hex>"
+			if (string.IsNullOrEmpty(dg) || !dg.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null;
+			return NormHex(dg.Substring(7));
 		}
 
 		/// <summary>
@@ -178,9 +173,10 @@ namespace KeeMan.Infrastructure
 			// GitHub: only asked for GitHub release addresses; an answer
 			// without digest is an answer, a failed request is not
 			string hGh = null, strGhErr = null;
-			foreach (string u in new string[] { requestUrl, ((dl.FinalUri != null) ? dl.FinalUri.AbsoluteUri : null) })
+			foreach (string u in new string[] { requestUrl, ((dl.FinalUri != null) ? dl.FinalUri.AbsoluteUri : null) }
+				.Where(x => g_rxGitHub.IsMatch(x ?? string.Empty)))
 			{
-				if ((hGh != null) || !g_rxGitHub.IsMatch(u ?? string.Empty)) continue;
+				if (hGh != null) break;
 				try { hGh = GetGitHubDigest(u); strGhErr = null; }
 				catch (Exception ex) { strGhErr = ex.Message; }
 			}

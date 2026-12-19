@@ -52,9 +52,9 @@ namespace KeeMan.Core
 		/// <summary>A version split into its number and an optional pre-release suffix.</summary>
 		private sealed class Parsed
 		{
-			public List<long> Parts = new List<long>();
+			public readonly List<long> Parts = new List<long>();
 			/// <summary>Raw textual components of the number (for leading zeros).</summary>
-			public List<string> Raw = new List<string>();
+			public readonly List<string> Raw = new List<string>();
 			/// <summary>Rank of a pre-release suffix (alpha &lt; beta &lt; rc), 0 for a release.</summary>
 			public int PreRank = 0;
 			/// <summary>Number after the pre-release label, e.g. 2 for "beta2".</summary>

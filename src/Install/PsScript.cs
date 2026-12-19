@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace KeeMan.Install
@@ -54,21 +55,16 @@ namespace KeeMan.Install
 			if ((lMissing.Count > 0) || (lUnknown.Count > 0))
 				throw new InvalidOperationException("Script parameters do not match. Missing: " +
 					string.Join(", ", lMissing.ToArray()) + "; unknown: " + string.Join(", ", lUnknown.ToArray()));
-			return m_sb.ToString() + m_strScript;
+			return m_sb + m_strScript;
 		}
 
 		/// <summary>The names in the script's "# Params:" lines.</summary>
 		internal static List<string> DeclaredParams(string strScript)
 		{
-			List<string> l = new List<string>();
-			foreach (string strLine in strScript.Replace("\r\n", "\n").Split('\n'))
-			{
-				string t = strLine.Trim();
-				if (!t.StartsWith("# Params:", StringComparison.Ordinal)) continue;
-				foreach (string s in t.Substring(9).Split(new char[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
-					l.Add(s.TrimStart('$'));
-			}
-			return l;
+			return strScript.Replace("\r\n", "\n").Split('\n').Select(s => s.Trim())
+				.Where(t => t.StartsWith("# Params:", StringComparison.Ordinal))
+				.SelectMany(t => t.Substring(9).Split(new char[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+				.Select(s => s.TrimStart('$')).ToList();
 		}
 	}
 }

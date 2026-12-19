@@ -541,9 +541,8 @@ namespace KeeMan
 			List<string> lNames = new List<string>(), lShort = new List<string>();
 			StringBuilder sbSig = new StringBuilder();
 			int nLang = 0;
-			foreach (InstalledPlugin ip in lInst)
+			foreach (InstalledPlugin ip in lInst.Where(x => x.CanUpdate))
 			{
-				if (!ip.CanUpdate) continue;
 				lNames.Add(UpdateName(ip) + " " + ip.Version + " → " + ip.AvailableVersion);
 				lShort.Add(UpdateName(ip) + " " + ip.AvailableVersion);
 				sbSig.Append(((ip.Catalog != null) ? ip.Catalog.Id : ip.Name) + "=" + ip.AvailableVersion + ";");

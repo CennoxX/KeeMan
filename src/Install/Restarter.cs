@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Management;
 using System.Security.Cryptography;
 using System.Text;
@@ -624,12 +625,9 @@ namespace KeeMan.Install
 		internal static string Minify(string strScript)
 		{
 			StringBuilder sb = new StringBuilder();
-			foreach (string strLine in strScript.Replace("\r\n", "\n").Split('\n'))
-			{
-				string t = strLine.Trim();
-				if ((t.Length == 0) || t.StartsWith("#")) continue;
+			foreach (string t in strScript.Replace("\r\n", "\n").Split('\n').Select(s => s.Trim())
+				.Where(s => (s.Length > 0) && !s.StartsWith("#")))
 				sb.Append(t).Append('\n');
-			}
 			return sb.ToString();
 		}
 
@@ -900,10 +898,8 @@ namespace KeeMan.Install
 
 				StringBuilder sb = new StringBuilder();
 				List<string> lSummary = new List<string>();
-				foreach (string line in lines)
+				foreach (string[] f in lines.Select(x => x.Split('\t')).Where(x => x.Length >= 2))
 				{
-					string[] f = line.Split('\t');
-					if (f.Length < 2) continue;
 					if (f[0] == "INFO")
 					{
 						string strChange = FormatChange(f[1]);

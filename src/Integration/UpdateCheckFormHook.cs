@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 using KeePass.Resources;
@@ -62,10 +63,9 @@ namespace KeeMan.Integration
 
 		internal static void CompletePlugins(List<UpdateComponentInfo> l, List<InstalledPlugin> lInst)
 		{
-			foreach (UpdateComponentInfo uci in l)
+			foreach (UpdateComponentInfo uci in l.Where(x => ((x.Status == UpdateComponentStatus.DownloadFailed) ||
+				(x.Status == UpdateComponentStatus.Unknown)) && (x.Category == KPRes.Plugins)))
 			{
-				if ((uci.Status != UpdateComponentStatus.DownloadFailed) && (uci.Status != UpdateComponentStatus.Unknown)) continue;
-				if (uci.Category != KPRes.Plugins) continue;
 				InstalledPlugin ip = FindInstalled(uci.Name, lInst);
 				if (ip == null) continue;
 				string strAvail = ip.AvailableVersion;
@@ -269,13 +269,8 @@ namespace KeeMan.Integration
 		/// <summary>Does the (last) entry of the row in its group have an update?</summary>
 		private static bool RowHasUpdate(List<UpdateComponentInfo> l, ListViewItem lvi, string strGroup)
 		{
-			bool bUpdate = false;
-			foreach (UpdateComponentInfo uci in l)
-			{
-				if ((uci.Name == lvi.Text) && (uci.Category == strGroup))
-					bUpdate = (uci.Status == UpdateComponentStatus.NewVerAvailable);
-			}
-			return bUpdate;
+			UpdateComponentInfo uci = l.LastOrDefault(x => (x.Name == lvi.Text) && (x.Category == strGroup));
+			return ((uci != null) && (uci.Status == UpdateComponentStatus.NewVerAvailable));
 		}
 
 		/// <summary>Click/Enter on a row of the update check.</summary>
@@ -338,15 +333,11 @@ namespace KeeMan.Integration
 		{
 			if (lvi == null) return null;
 			ListViewGroup g = lvi.Group;
-			foreach (UpdateComponentInfo uci in l)
-			{
-				// KeePass' own entry: UpdateCheckEx.CompMain ("KeePass") in the category
-				// PwDefs.ShortProductName ("KeePass"); a plugin of that name is in "Plugins"
-				if ((uci.Name != "KeePass") || (uci.Category != "KeePass")) continue;
-				if ((uci.Name != lvi.Text) || ((g != null) && (g.Header != uci.Category))) return null;
-				return uci;
-			}
-			return null;
+			// KeePass' own entry: UpdateCheckEx.CompMain ("KeePass") in the category
+			// PwDefs.ShortProductName ("KeePass"); a plugin of that name is in "Plugins"
+			UpdateComponentInfo uci = l.FirstOrDefault(x => (x.Name == "KeePass") && (x.Category == "KeePass"));
+			if ((uci == null) || (uci.Name != lvi.Text) || ((g != null) && (g.Header != uci.Category))) return null;
+			return uci;
 		}
 	}
 }

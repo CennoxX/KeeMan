@@ -383,9 +383,9 @@ namespace KeeMan.UI
 		protected bool m_bStartupCancelled = false;
 
 		/// <summary>For tests: called with the status dialog right after it is shown.</summary>
-		internal static Action<Form> TestStatusCreated = null;
+		internal static Action<Form> TestStatusCreated { get; set; }
 		/// <summary>For tests: extra time the background load takes (a slow network).</summary>
-		internal static int TestLoadDelayMs = 0;
+		internal static int TestLoadDelayMs { get; set; }
 
 		/// <summary>When the status dialog of <see cref="CreateStartupStatus"/> appeared.</summary>
 		private static DateTime g_dtStatusShown = DateTime.MinValue;

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 using KeePass;
@@ -62,10 +63,8 @@ namespace KeeMan.Integration
 				// Not enough room next to the existing buttons: place it left of "Get More".
 				Control left = (btnMore ?? anchor);
 				b.Location = new Point(left.Left, left.Top);
-				foreach (Control c in new Control[] { btnMore, btnFolder })
-				{
-					if (c != null) c.Left += b.Width + DpiUtil.ScaleIntX(6);
-				}
+				foreach (Control c in new Control[] { btnMore, btnFolder }.Where(x => x != null))
+					c.Left += b.Width + DpiUtil.ScaleIntX(6);
 			}
 			b.Click += delegate(object s, EventArgs e)
 			{

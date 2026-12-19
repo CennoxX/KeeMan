@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 using KeeMan.Infrastructure;
@@ -106,18 +107,11 @@ namespace KeeMan.Core
 		/// string, "A,\nB") become separate entries without trailing commas.</summary>
 		internal static List<string> SplitLines(List<string> l)
 		{
-			List<string> r = new List<string>();
-			if (l == null) return r;
-			foreach (string s in l)
-			{
-				if (s == null) continue;
-				foreach (string t in s.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-				{
-					string u = t.Trim().TrimEnd(',', ';').Trim();
-					if (u.Length > 0) r.Add(u);
-				}
-			}
-			return r;
+			if (l == null) return new List<string>();
+			return l.Where(s => s != null)
+				.SelectMany(s => s.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+				.Select(t => t.Trim().TrimEnd(',', ';').Trim())
+				.Where(u => u.Length > 0).ToList();
 		}
 
 		private static void Set(List<CatalogPlugin> l, bool bFromCache)
@@ -135,14 +129,7 @@ namespace KeeMan.Core
 			List<object> arr = (Json.Parse(json) as List<object>);
 			if (arr == null) throw new FormatException("Catalog: array of plugins expected.");
 
-			List<CatalogPlugin> l = new List<CatalogPlugin>();
-			foreach (object o in arr)
-			{
-				Dictionary<string, object> d = o as Dictionary<string, object>;
-				if (d == null) continue;
-				l.Add(CatalogPlugin.FromJson(d));
-			}
-			return l;
+			return arr.OfType<Dictionary<string, object>>().Select(d => CatalogPlugin.FromJson(d)).ToList();
 		}
 
 		public static CatalogPlugin FindById(List<CatalogPlugin> l, string id)
@@ -173,18 +160,16 @@ namespace KeeMan.Core
 			if (vf == null) return null;
 			Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			string first = null;
-			foreach (KeyValuePair<string, string> e in vf.Entries)
+			foreach (KeyValuePair<string, string> e in vf.Entries.Where(x => VersionUtil.Parts(x.Value).Count > 0))
 			{
-				if (VersionUtil.Parts(e.Value).Count == 0) continue;
 				if (!d.ContainsKey(e.Key)) d[e.Key] = e.Value;
 				if (first == null) first = e.Value;
 			}
 
 			if (names != null)
 			{
-				foreach (string n in names)
+				foreach (string n in names.Where(x => !string.IsNullOrEmpty(x)))
 				{
-					if (string.IsNullOrEmpty(n)) continue;
 					string v;
 					if (d.TryGetValue(n, out v)) return v;
 					foreach (KeyValuePair<string, string> kvp in d)

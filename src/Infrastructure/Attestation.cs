@@ -91,37 +91,39 @@ namespace KeeMan.Infrastructure
 			string strCert = Json.GetString(Get(vm, "certificate") as Dictionary<string, object>, "rawBytes");
 			if (strCert == null) Fail("Bundle without certificate.");
 			byte[] pbCert = Convert.FromBase64String(strCert);
-			X509Certificate2 cert = new X509Certificate2(pbCert);
-			CheckIdentity(cert);
-
-			// 2) DSSE signature over the in-toto statement
-			if (Json.GetString(env, "payloadType") != "application/vnd.in-toto+json") Fail("Unknown payload type.");
-			string strPayload = Json.GetString(env, "payload");
-			List<object> lSigs = Get(env, "signatures") as List<object>;
-			if ((strPayload == null) || (lSigs == null) || (lSigs.Count != 1)) Fail("Invalid DSSE envelope.");
-			string strSig = Json.GetString(lSigs[0] as Dictionary<string, object>, "sig");
-			if (strSig == null) Fail("Invalid DSSE envelope.");
-			byte[] pbPayload = Convert.FromBase64String(strPayload);
-			byte[] pbSig = Convert.FromBase64String(strSig);
-			if (!VerifyP256(CertKey(cert), Pae("application/vnd.in-toto+json", pbPayload), pbSig))
-				Fail("Invalid DSSE signature.");
-			CheckStatement(pbPayload, strHash);
-
-			// 3) Transparency log: recorded while the certificate was valid
-			List<object> lTlog = Get(vm, "tlogEntries") as List<object>;
-			if ((lTlog == null) || (lTlog.Count == 0)) Fail("Bundle without transparency log entry.");
-			string strTlogError = null;
-			foreach (object o in lTlog)
+			using (X509Certificate2 cert = new X509Certificate2(pbCert))
 			{
-				try
+				CheckIdentity(cert);
+
+				// 2) DSSE signature over the in-toto statement
+				if (Json.GetString(env, "payloadType") != "application/vnd.in-toto+json") Fail("Unknown payload type.");
+				string strPayload = Json.GetString(env, "payload");
+				List<object> lSigs = Get(env, "signatures") as List<object>;
+				if ((strPayload == null) || (lSigs == null) || (lSigs.Count != 1)) Fail("Invalid DSSE envelope.");
+				string strSig = Json.GetString(lSigs[0] as Dictionary<string, object>, "sig");
+				if (strSig == null) Fail("Invalid DSSE envelope.");
+				byte[] pbPayload = Convert.FromBase64String(strPayload);
+				byte[] pbSig = Convert.FromBase64String(strSig);
+				if (!VerifyP256(CertKey(cert), Pae("application/vnd.in-toto+json", pbPayload), pbSig))
+					Fail("Invalid DSSE signature.");
+				CheckStatement(pbPayload, strHash);
+
+				// 3) Transparency log: recorded while the certificate was valid
+				List<object> lTlog = Get(vm, "tlogEntries") as List<object>;
+				if ((lTlog == null) || (lTlog.Count == 0)) Fail("Bundle without transparency log entry.");
+				string strTlogError = null;
+				foreach (object o in lTlog)
 				{
-					DateTime dtSigned = CheckTlogEntry(o as Dictionary<string, object>, pbPayload, strSig, pbCert);
-					CheckChain(cert, dtSigned);
-					return;
+					try
+					{
+						DateTime dtSigned = CheckTlogEntry(o as Dictionary<string, object>, pbPayload, strSig, pbCert);
+						CheckChain(cert, dtSigned);
+						return;
+					}
+					catch (Exception ex) { strTlogError = ex.Message; }
 				}
-				catch (Exception ex) { strTlogError = ex.Message; }
+				Fail(strTlogError);
 			}
-			Fail(strTlogError);
 		}
 
 		private static void Fail(string strMessage)
@@ -139,8 +141,8 @@ namespace KeeMan.Infrastructure
 		internal static byte[] Pae(string strType, byte[] pbPayload)
 		{
 			byte[] pbType = Encoding.UTF8.GetBytes(strType);
-			byte[] pbHead = Encoding.ASCII.GetBytes("DSSEv1 " + pbType.Length.ToString() + " ");
-			byte[] pbMid = Encoding.ASCII.GetBytes(" " + pbPayload.Length.ToString() + " ");
+			byte[] pbHead = Encoding.ASCII.GetBytes("DSSEv1 " + pbType.Length + " ");
+			byte[] pbMid = Encoding.ASCII.GetBytes(" " + pbPayload.Length + " ");
 			return pbHead.Concat(pbType).Concat(pbMid).Concat(pbPayload).ToArray();
 		}
 
@@ -202,11 +204,9 @@ namespace KeeMan.Infrastructure
 
 				// The root is not in the Windows store (UntrustedRoot); any
 				// other problem fails, and the chain must be exactly the pinned one
-				foreach (X509ChainStatus s in chain.ChainStatus)
-				{
-					if ((s.Status != X509ChainStatusFlags.NoError) && (s.Status != X509ChainStatusFlags.UntrustedRoot))
-						Fail("Invalid signing certificate: " + s.StatusInformation.Trim());
-				}
+				foreach (X509ChainStatus s in chain.ChainStatus.Where(x =>
+					(x.Status != X509ChainStatusFlags.NoError) && (x.Status != X509ChainStatusFlags.UntrustedRoot)))
+					Fail("Invalid signing certificate: " + s.StatusInformation.Trim());
 				X509ChainElementCollection els = chain.ChainElements;
 				if ((els.Count != 3) || !els[1].Certificate.RawData.SequenceEqual(pbInter) ||
 					!els[2].Certificate.RawData.SequenceEqual(pbRoot))
@@ -238,9 +238,9 @@ namespace KeeMan.Infrastructure
 
 			// Signed entry timestamp: Rekor's signature over the canonical JSON
 			// of body, time, log id and index (keys sorted, no spaces)
-			string strSigned = "{\"body\":\"" + strBody + "\",\"integratedTime\":" + lTime.ToString() +
+			string strSigned = "{\"body\":\"" + strBody + "\",\"integratedTime\":" + lTime +
 				",\"logID\":\"" + Integrity.Sha256Hex(pbLogKey).ToLowerInvariant() + "\",\"logIndex\":" +
-				lIndex.ToString() + "}";
+				lIndex + "}";
 			if (!VerifyP256(SpkiKey(pbLogKey), Encoding.UTF8.GetBytes(strSigned), Convert.FromBase64String(strSet)))
 				Fail("Invalid transparency log signature.");
 
@@ -252,20 +252,12 @@ namespace KeeMan.Infrastructure
 			string strPayloadHash = Json.GetString(Get(spec, "payloadHash") as Dictionary<string, object>, "value");
 			if (!string.Equals(strPayloadHash, Integrity.Sha256Hex(pbPayload), StringComparison.OrdinalIgnoreCase))
 				Fail("The transparency log entry is for a different statement.");
-			bool bSig = false;
 			List<object> lSigs = Get(spec, "signatures") as List<object>;
-			if (lSigs != null)
-			{
-				foreach (object o in lSigs)
-				{
-					Dictionary<string, object> s = o as Dictionary<string, object>;
-					if (Json.GetString(s, "signature") != strSig) continue;
-					string strVerifier = Json.GetString(s, "verifier");
-					if ((strVerifier != null) && PemToDer(Encoding.ASCII.GetString(
-						Convert.FromBase64String(strVerifier))).SequenceEqual(pbCert))
-						bSig = true;
-				}
-			}
+			bool bSig = ((lSigs != null) && lSigs.OfType<Dictionary<string, object>>()
+				.Where(s => Json.GetString(s, "signature") == strSig)
+				.Select(s => Json.GetString(s, "verifier"))
+				.Any(v => (v != null) && PemToDer(Encoding.ASCII.GetString(
+					Convert.FromBase64String(v))).SequenceEqual(pbCert)));
 			if (!bSig) Fail("The transparency log entry is for a different signature.");
 
 			return new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(lTime);
@@ -379,13 +371,8 @@ namespace KeeMan.Infrastructure
 
 		private static byte[] PemToDer(string strPem)
 		{
-			StringBuilder sb = new StringBuilder();
-			foreach (string strLine in strPem.Split('\n'))
-			{
-				string s = strLine.Trim();
-				if ((s.Length > 0) && !s.StartsWith("-----", StringComparison.Ordinal)) sb.Append(s);
-			}
-			return Convert.FromBase64String(sb.ToString());
+			return Convert.FromBase64String(string.Concat(strPem.Split('\n').Select(s => s.Trim())
+				.Where(s => (s.Length > 0) && !s.StartsWith("-----", StringComparison.Ordinal))));
 		}
 	}
 }
