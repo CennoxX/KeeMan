@@ -664,7 +664,6 @@ namespace KeeMan.UI
 
 			if (cp != null)
 			{
-				// "Last changed: <date> (discontinued)"; only one part if the other is unknown
 				string strChanged = (cp.Released.HasValue ? cp.Released.Value.ToShortDateString() : null);
 				if (cp.Discontinued)
 					strChanged = ((strChanged != null) ? (strChanged + " (" + Str.Discontinued + ")") : Str.Discontinued);

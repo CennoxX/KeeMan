@@ -427,7 +427,6 @@ namespace KeeMan.Core
 					.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 			}
 
-			// All at once: the check takes as long as the slowest file, not the sum
 			KeeMan.Install.Restarter.DebugLog("net.log", "version files: start (" + lUrls.Count + " URLs)");
 			Dictionary<string, string> dText = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			System.Threading.Tasks.Parallel.ForEach(lUrls, delegate(string url)

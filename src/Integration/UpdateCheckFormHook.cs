@@ -224,8 +224,8 @@ namespace KeeMan.Integration
 				try { Activate(f, lv, l, ehOrig, sender, e); }
 				finally { bBusy = false; }
 			};
-			// A single click is enough (Enter still works); the second click of
-			// a double-click then does nothing more
+			// A single click is enough; the second click of a double-click
+			// then does nothing more
 			DateTime dtClick = DateTime.MinValue;
 			lv.MouseClick += delegate(object sender, MouseEventArgs e)
 			{

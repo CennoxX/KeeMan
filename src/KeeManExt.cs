@@ -102,7 +102,7 @@ namespace KeeMan
 			Installer.RemoveLeftovers(); // files moved aside by an earlier update
 
 			// Deferred startup work: report results of the last apply run, check for
-			// updates. Notifications do not block, so no need to wait for dialogs.
+			// updates.
 			System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
 			t.Interval = 2500;
 			t.Tick += delegate(object sender, EventArgs e)
@@ -118,15 +118,17 @@ namespace KeeMan
 		/// <summary>
 		/// After a KeeMan restart the window should be visible, even if KeePass
 		/// puts it into the tray or minimizes it (e.g. "minimize to tray").
-		/// The window is shown once as soon as it exists, and for 30 seconds it
-		/// is restored whenever it is hidden or minimized, but never while
-		/// KeePass is exiting or a KeePass dialog is open. Steps (and who hid
-		/// the window) are logged to %TEMP%\KeeMan\restore.log in debug builds.
+		/// The window is shown once as soon as it exists, and restored once more
+		/// after the first database was opened (within 30 seconds), as KeePass
+		/// may minimize it then. Otherwise it stays as it is: the user may have
+		/// minimized it. Nothing happens while KeePass is exiting or a KeePass
+		/// dialog is open. Steps (and who hid the window) are logged to
+		/// %TEMP%\KeeMan\restore.log in debug builds.
 		/// </summary>
 		private void RestoreWindowAfterRestart()
 		{
 			DateTime dtEnd = DateTime.UtcNow.AddSeconds(30);
-			bool bShownOnce = false, bClosing = false, bStopped = false;
+			bool bShownOnce = false, bCheck = true, bOpened = false, bClosing = false, bStopped = false;
 			RestoreLog("restart detected, restoring window");
 
 			KeePass.Forms.MainForm mfHook = KeePass.Program.MainForm;
@@ -146,6 +148,12 @@ namespace KeeMan
 			{
 				bClosing = true;
 			};
+			// KeePass minimizes the window only after this event, so check in the next tick
+			EventHandler<KeePass.Forms.FileOpenedEventArgs> ehOpened = delegate(object sender, KeePass.Forms.FileOpenedEventArgs e)
+			{
+				bOpened = true;
+				bCheck = true;
+			};
 
 			MethodInvoker fStop = null;
 			System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
@@ -159,6 +167,7 @@ namespace KeeMan
 				{
 					mfHook.VisibleChanged -= ehVisible;
 					mfHook.FormClosing -= ehClosing;
+					mfHook.FileOpened -= ehOpened;
 				}
 			};
 
@@ -166,6 +175,7 @@ namespace KeeMan
 			{
 				mfHook.VisibleChanged += ehVisible;
 				mfHook.FormClosing += ehClosing;
+				mfHook.FileOpened += ehOpened;
 			}
 
 			t.Interval = 400;
@@ -184,6 +194,7 @@ namespace KeeMan
 					fStop();
 					return;
 				}
+				if (!bCheck) return;
 				try
 				{
 					if (!mf.IsHandleCreated) return;
@@ -198,6 +209,12 @@ namespace KeeMan
 						bShownOnce = true;
 						mf.EnsureVisibleForegroundWindow(true, true);
 						RestoreLog("after: trayed=" + mf.IsTrayed() + " state=" + mf.WindowState + " visible=" + mf.Visible);
+					}
+					bCheck = false;
+					if (bOpened)
+					{
+						RestoreLog("done: database opened");
+						fStop();
 					}
 				}
 				catch (Exception ex) { RestoreLog("error: " + ex.Message); }
@@ -436,7 +453,7 @@ namespace KeeMan
 			}
 			if (res != null)
 			{
-				// Notification instead of a dialog; click: details or the manager
+				// Click on the notification: details or the manager
 				string strDetails = res;
 				bool bKpUpdated = (bKeePass && (strMissed == null));
 				if (bErrors)
@@ -579,8 +596,7 @@ namespace KeeMan
 				return;
 			}
 
-			// Notification instead of a dialog; click opens the manager with
-			// the "Updates available" filter.
+			// Click opens the manager with the "Updates available" filter.
 			Notifier.Show("KeeMan", string.Format(Str.NotifyUpdates, strCount, string.Join(", ", lShort.ToArray())),
 				ToolTipIcon.Info, delegate { fOpen(); },
 				delegate { if (MessageService.AskYesNo(strAsk, Str.UpdateManager)) fOpen(); });
