@@ -57,7 +57,7 @@ if ($ShowUi -eq 1) {
 		$f.add_Paint({ param($o, $e) $e.Graphics.DrawRectangle($uiBorder, 0, 0, $o.ClientSize.Width - 1, $o.ClientSize.Height - 1) })
 		$pb = New-Object Windows.Forms.PictureBox
 		$pb.SetBounds((S 16), (S 16), (S 32), (S 32)); $pb.SizeMode = 'StretchImage'; $pb.BackColor = $cBack
-		try { $pb.Image = ([Drawing.Icon]::ExtractAssociatedIcon($KpExe)).ToBitmap() } catch { }
+		try { $kpIcon = [Drawing.Icon]::ExtractAssociatedIcon($KpExe); $f.Icon = $kpIcon; $pb.Image = $kpIcon.ToBitmap() } catch { }
 		$lt = New-Object Windows.Forms.Label
 		$lt.SetBounds((S 62), (S 12), (S 324), (S 22)); $lt.Text = 'KeeMan'
 		$lt.Font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)

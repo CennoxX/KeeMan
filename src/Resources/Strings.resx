@@ -279,7 +279,7 @@
   <data name="NotifyApplied" xml:space="preserve">
     <value>Changes applied:
 {0}
-Click to open the update manager.</value>
+Click to open plugins.</value>
   </data>
   <data name="NotifyAppliedNotes" xml:space="preserve">
     <value>Changes applied:
@@ -293,7 +293,7 @@ Click for the release notes.</value>
     <value>Some changes failed. Click for details.</value>
   </data>
   <data name="NotifyUpdates" xml:space="preserve">
-    <value>{0}: {1}. Click to open the update manager.</value>
+    <value>{0}: {1}. Click to open plugins.</value>
   </data>
   <data name="ChangeInstalled" xml:space="preserve">
     <value>installed</value>
@@ -343,7 +343,7 @@ Click for the release notes.</value>
   <data name="NotifyAppliedLanguages" xml:space="preserve">
     <value>Changes applied:
 {0}
-Click to open the language window.</value>
+Click to open translations.</value>
   </data>
   <data name="LanguagesCategory" xml:space="preserve">
     <value>Translations</value>
@@ -414,24 +414,24 @@ Nothing was changed.</value>
     <value>KeePass {0} is up to date. No newer version is available.</value>
   </data>
   <data name="UcTipKpUpdateFmt" xml:space="preserve">
-    <value>Click to update KeePass to version {0}.</value>
+    <value>Click to update KeePass to {0}.</value>
   </data>
   <data name="UcTipKpDownloadPage" xml:space="preserve">
-    <value>Click to open the KeePass download page.</value>
+    <value>Click for the KeePass download page.</value>
   </data>
   <data name="UcTipKpUpToDateFmt" xml:space="preserve">
     <value>KeePass {0} is up to date.</value>
   </data>
   <data name="UcTipPluginUpdate" xml:space="preserve">
-    <value>Click to show the plugin updates.</value>
+    <value>Click for plugin updates.</value>
   </data>
   <data name="UcTipPlugins" xml:space="preserve">
-    <value>Click to open the plugin window.</value>
+    <value>Click to open plugins.</value>
   </data>
   <data name="UcTipLanguageUpdate" xml:space="preserve">
-    <value>Click to show the translation updates.</value>
+    <value>Click for translation updates.</value>
   </data>
   <data name="UcTipLanguages" xml:space="preserve">
-    <value>Click to open the translations window.</value>
+    <value>Click to open translations.</value>
   </data>
 </root>

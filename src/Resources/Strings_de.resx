@@ -279,21 +279,21 @@
   <data name="NotifyApplied" xml:space="preserve">
     <value>Änderungen übernommen:
 {0}
-Klicken, um den Update-Manager zu öffnen.</value>
+Klicke, um Plugins zu öffnen.</value>
   </data>
   <data name="NotifyAppliedNotes" xml:space="preserve">
     <value>Änderungen übernommen:
 {0}
-Klicken für die Release Notes.</value>
+Klicke für Release Notes.</value>
   </data>
   <data name="AskOpenReleaseNotes" xml:space="preserve">
     <value>Release Notes im Browser öffnen?</value>
   </data>
   <data name="NotifyAppliedErrors" xml:space="preserve">
-    <value>Einige Änderungen sind fehlgeschlagen. Klicken für Details.</value>
+    <value>Einige Änderungen fehlgeschlagen. Klicke für Details.</value>
   </data>
   <data name="NotifyUpdates" xml:space="preserve">
-    <value>{0}: {1}. Klicken, um den Update-Manager zu öffnen.</value>
+    <value>{0}: {1}. Klicke, um Plugins zu öffnen.</value>
   </data>
   <data name="ChangeInstalled" xml:space="preserve">
     <value>installiert</value>
@@ -343,7 +343,7 @@ Klicken für die Release Notes.</value>
   <data name="NotifyAppliedLanguages" xml:space="preserve">
     <value>Änderungen übernommen:
 {0}
-Klicken, um das Sprachfenster zu öffnen.</value>
+Klicke, um Übersetzungen zu öffnen.</value>
   </data>
   <data name="LanguagesCategory" xml:space="preserve">
     <value>Übersetzungen</value>
@@ -414,24 +414,24 @@ Es wurde nichts geändert.</value>
     <value>KeePass {0} ist auf dem neuesten Stand. Es ist keine neuere Version verfügbar.</value>
   </data>
   <data name="UcTipKpUpdateFmt" xml:space="preserve">
-    <value>Klicken, um KeePass auf Version {0} zu aktualisieren.</value>
+    <value>Klicke, um KeePass auf {0} zu aktualisieren.</value>
   </data>
   <data name="UcTipKpDownloadPage" xml:space="preserve">
-    <value>Klicken, um die Download-Seite von KeePass zu öffnen.</value>
+    <value>Klicke für die KeePass-Downloadseite.</value>
   </data>
   <data name="UcTipKpUpToDateFmt" xml:space="preserve">
     <value>KeePass {0} ist auf dem neuesten Stand.</value>
   </data>
   <data name="UcTipPluginUpdate" xml:space="preserve">
-    <value>Klicken, um Plugin-Updates anzuzeigen.</value>
+    <value>Klicke für Plugin-Updates.</value>
   </data>
   <data name="UcTipPlugins" xml:space="preserve">
-    <value>Klicken, um das Plugin-Fenster zu öffnen.</value>
+    <value>Klicke, um Plugins zu öffnen.</value>
   </data>
   <data name="UcTipLanguageUpdate" xml:space="preserve">
-    <value>Klicken, um Übersetzungsupdates anzuzeigen.</value>
+    <value>Klicke für Übersetzungsupdates.</value>
   </data>
   <data name="UcTipLanguages" xml:space="preserve">
-    <value>Klicken, um Übersetzungen-Fenster zu öffnen.</value>
+    <value>Klicke, um Übersetzungen zu öffnen.</value>
   </data>
 </root>
