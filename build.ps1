@@ -41,8 +41,12 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet build failed.' }
 # The version comes from AssemblyInfo.cs; version.txt (read by KeePass' update
 # check) must announce the same one.
 $asmInfo = [IO.File]::ReadAllText((Join-Path $src 'Properties\AssemblyInfo.cs'))
-if ($asmInfo -notmatch 'AssemblyVersion\("([0-9.]+)"\)') { throw 'AssemblyVersion not found.' }
+# KeePass shows and compares the file version (AssemblyFileVersion); the
+# assembly version is used for the user agent and must be the same.
+if ($asmInfo -notmatch 'AssemblyFileVersion\("([0-9.]+)"\)') { throw 'AssemblyFileVersion not found.' }
 $version = $Matches[1]
+if ($asmInfo -notmatch 'AssemblyVersion\("([0-9.]+)"\)') { throw 'AssemblyVersion not found.' }
+if ($Matches[1] -ne $version) { throw "AssemblyVersion $($Matches[1]) differs from AssemblyFileVersion $version." }
 $verFile = [IO.File]::ReadAllText((Join-Path $root 'version.txt'))
 if ($verFile -notmatch "(?m)^KeeMan:$([regex]::Escape($version))\s*$") { throw "version.txt does not announce KeeMan:$version." }
 

@@ -56,7 +56,17 @@ namespace KeeMan.Infrastructure
 		/// </summary>
 		public static DownloadResult DownloadSecure(string url, string accept, int nTimeoutMs = 60000)
 		{
-			DownloadResult r = Download(url, accept, nTimeoutMs);
+			return DownloadSecureIfChanged(url, accept, null, nTimeoutMs);
+		}
+
+		/// <summary>
+		/// Like <see cref="DownloadSecure"/>, but with the ETag of a cached copy
+		/// (or null): if the content did not change, the server answers 304
+		/// and the result has <see cref="DownloadResult.NotModified"/> set.
+		/// </summary>
+		public static DownloadResult DownloadSecureIfChanged(string url, string accept, string strETag, int nTimeoutMs = 60000)
+		{
+			DownloadResult r = Download(url, accept, nTimeoutMs, strETag);
 			if (r.IsInsecure) throw new WebException("Unencrypted redirect: " + r.InsecureUris[0]);
 			return r;
 		}
@@ -76,6 +86,30 @@ namespace KeeMan.Infrastructure
 
 		public static DownloadResult Download(string url, string accept, int nTimeoutMs)
 		{
+			return Download(url, accept, nTimeoutMs, null);
+		}
+
+		private static DownloadResult Download(string url, string accept, int nTimeoutMs, string strETag)
+		{
+			if (!BuildInfo.Debug) return DownloadPriv(url, accept, nTimeoutMs, strETag);
+			// Debug builds: duration and outcome of every download (net.log)
+			System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+			try
+			{
+				DownloadResult r = DownloadPriv(url, accept, nTimeoutMs, strETag);
+				KeeMan.Install.Restarter.DebugLog("net.log", sw.ElapsedMilliseconds + " ms " +
+					(r.NotModified ? "304" : (((r.Data != null) ? r.Data.Length : 0) + " B")) + " " + url);
+				return r;
+			}
+			catch (Exception ex)
+			{
+				KeeMan.Install.Restarter.DebugLog("net.log", sw.ElapsedMilliseconds + " ms FAILED " + url + ": " + ex.Message);
+				throw;
+			}
+		}
+
+		private static DownloadResult DownloadPriv(string url, string accept, int nTimeoutMs, string strETag)
+		{
 			if (string.IsNullOrEmpty(url)) throw new ArgumentNullException("url");
 			List<Uri> lInsecure = new List<Uri>();
 
@@ -92,11 +126,27 @@ namespace KeeMan.Infrastructure
 				if (uri.Scheme == Uri.UriSchemeHttp) lInsecure.Add(uri);
 				req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
 				if (!string.IsNullOrEmpty(accept)) req.Accept = accept;
+				// Apache (keepass.info) marks the ETag of compressed content with
+				// "-gzip", but does not recognize it with that suffix
+				if (!string.IsNullOrEmpty(strETag)) req.Headers[HttpRequestHeader.IfNoneMatch] = strETag.Replace("-gzip\"", "\"");
+				System.Diagnostics.Stopwatch swSetup = System.Diagnostics.Stopwatch.StartNew();
 				SetProxy(req);
 				ApplyIPv6Workaround(req, uri);
+				if (BuildInfo.Debug && (swSetup.ElapsedMilliseconds > 100))
+					KeeMan.Install.Restarter.DebugLog("net.log", swSetup.ElapsedMilliseconds + " ms proxy/IPv6 setup for " + uri.Host);
 
 				HttpWebResponse resp = (HttpWebResponse)req.GetResponse();
 				int code = (int)resp.StatusCode;
+				if ((code == 304) && !string.IsNullOrEmpty(strETag))
+				{
+					resp.Close();
+					DownloadResult rNm = new DownloadResult();
+					rNm.FinalUri = uri;
+					rNm.ETag = strETag;
+					rNm.NotModified = true;
+					rNm.InsecureUris.AddRange(lInsecure);
+					return rNm;
+				}
 				if ((code == 301) || (code == 302) || (code == 303) || (code == 307) || (code == 308))
 				{
 					string loc = resp.Headers["Location"];
@@ -218,6 +268,7 @@ namespace KeeMan.Infrastructure
 				DownloadResult r = new DownloadResult();
 				r.FinalUri = resp.ResponseUri;
 				r.ContentType = resp.ContentType;
+				r.ETag = resp.Headers[HttpResponseHeader.ETag];
 				r.FileName = GetFileName(resp.Headers["Content-Disposition"], resp.ResponseUri);
 
 				using (Stream s = resp.GetResponseStream())

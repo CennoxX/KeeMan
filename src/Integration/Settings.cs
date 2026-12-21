@@ -27,15 +27,38 @@ namespace KeeMan.Integration
 			get { return Path.Combine(Path.GetTempPath(), "KeeMan"); }
 		}
 
-		/// <summary>Writes a cache file in DataDirectory (UTF-8 without BOM); errors are ignored.</summary>
-		internal static void TryWriteCache(string strFile, string strText)
+		/// <summary>Writes a cache file in DataDirectory (UTF-8 without BOM); false on errors.</summary>
+		internal static bool TryWriteCache(string strFile, string strText)
 		{
 			try
 			{
 				Directory.CreateDirectory(DataDirectory);
 				File.WriteAllText(strFile, strText, new UTF8Encoding(false));
+				return true;
 			}
-			catch (Exception) { }
+			catch (Exception) { return false; }
+		}
+
+		/// <summary>
+		/// Writes a cache file together with the server's ETag of its content
+		/// (kept next to it as "&lt;file&gt;.etag"; none if strETag is null).
+		/// The old ETag is removed first, so it never belongs to other content.
+		/// </summary>
+		internal static void TryWriteCache(string strFile, string strText, string strETag)
+		{
+			string strETagFile = strFile + ".etag";
+			try { if (File.Exists(strETagFile)) File.Delete(strETagFile); }
+			catch (Exception) { return; }
+			if (TryWriteCache(strFile, strText) && !string.IsNullOrEmpty(strETag)) TryWriteCache(strETagFile, strETag);
+		}
+
+		/// <summary>ETag of a cache file's content (see the overload of TryWriteCache
+		/// with an ETag); null if there is none.</summary>
+		internal static string TryReadCacheETag(string strFile)
+		{
+			if (!File.Exists(strFile)) return null;
+			string s = TryReadCache(strFile + ".etag");
+			return (string.IsNullOrEmpty(s) ? null : s.Trim());
 		}
 
 		/// <summary>Text of a cache file; null if it does not exist or cannot be read.</summary>

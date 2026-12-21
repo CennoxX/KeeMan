@@ -91,9 +91,15 @@ namespace KeeMan.Core
 			{
 				try
 				{
-					strHtml = Net.DownloadString(PageUrl);
-					if (Parse(strHtml).Count == 0) strHtml = null; // not the expected page
-					else Settings.TryWriteCache(CacheFile, strHtml);
+					// Unchanged since the cached copy (ETag, 304): no download
+					DownloadResult dl = Net.DownloadSecureIfChanged(PageUrl, null, Settings.TryReadCacheETag(CacheFile));
+					if (dl.NotModified) strHtml = Settings.TryReadCache(CacheFile);
+					else
+					{
+						strHtml = Net.DecodeText(dl.Data);
+						if (Parse(strHtml).Count == 0) strHtml = null; // not the expected page
+						else Settings.TryWriteCache(CacheFile, strHtml, dl.ETag);
+					}
 				}
 				catch (Exception) { strHtml = null; }
 			}

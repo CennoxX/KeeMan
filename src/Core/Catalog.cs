@@ -58,11 +58,22 @@ namespace KeeMan.Core
 			{
 				try
 				{
-					byte[] pb = Net.DownloadSecure(DefaultUrl, null).Data;
+					// The cache only holds a verified catalog, so if the server
+					// confirms it is unchanged (ETag, 304), it needs no download
+					// and no attestation lookup.
+					KeeMan.Install.Restarter.DebugLog("net.log", "catalog: start");
+					DownloadResult dl = Net.DownloadSecureIfChanged(DefaultUrl, null, Settings.TryReadCacheETag(CacheFile));
+					if (dl.NotModified)
+					{
+						List<CatalogPlugin> lCached = Parse(File.ReadAllText(CacheFile, Encoding.UTF8));
+						Set(lCached, false);
+						return lCached;
+					}
+					byte[] pb = dl.Data;
 					string json = Net.DecodeText(pb);
 					List<CatalogPlugin> l = Parse(json);
 					Attestation.VerifyCatalog(pb);
-					Settings.TryWriteCache(CacheFile, json);
+					Settings.TryWriteCache(CacheFile, json, dl.ETag);
 					Set(l, false);
 					return l;
 				}
@@ -198,11 +209,17 @@ namespace KeeMan.Core
 			lock (g_dLive) { return (g_dLive.TryGetValue(LiveKey(ip), out v) ? v : null); }
 		}
 
-		/// <summary>Version file as text; KeePass also accepts gzip-compressed files.</summary>
+		/// <summary>Version file as text; KeePass also accepts gzip-compressed files.
+		/// Version files are tiny: an unreachable server should not hold up the check.</summary>
 		private static string DownloadVersionFile(string url)
 		{
-			return VersionFileText(url, Net.Download(url, null).Data);
+			return VersionFileText(url, Net.Download(url, null, 10000).Data);
 		}
+
+		// Version file URLs that could not be read in this session (e.g. a
+		// server that no longer exists): not asked again until KeePass restarts.
+		private static readonly HashSet<string> g_hFailedUrls =
+			new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		/// <summary>
 		/// Decodes a downloaded version file (gzip allowed). If its plugin has
@@ -312,29 +329,41 @@ namespace KeeMan.Core
 		{
 			List<KeyValuePair<InstalledPlugin, string>> lResult = new List<KeyValuePair<InstalledPlugin, string>>();
 			if (lInstalled == null) return lResult;
-			Dictionary<string, string> dCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+			// Plugins that are not in the catalog are checked via their own
+			// update URL, like KeePass' update check does.
+			List<string> lUrls;
+			lock (g_hFailedUrls)
+			{
+				lUrls = lInstalled.Select(ip => UpdateUrlOf(ip.Catalog, ip))
+					.Where(u => !string.IsNullOrEmpty(u) && u.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
+						!g_hFailedUrls.Contains(u))
+					.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+			}
+
+			// All at once: the check takes as long as the slowest file, not the sum
+			KeeMan.Install.Restarter.DebugLog("net.log", "version files: start (" + lUrls.Count + " URLs)");
+			Dictionary<string, string> dText = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			System.Threading.Tasks.Parallel.ForEach(lUrls, delegate(string url)
+			{
+				string text = null;
+				try { text = DownloadVersionFile(url); }
+				catch (Exception) { lock (g_hFailedUrls) { g_hFailedUrls.Add(url); } }
+				lock (dText) { dText[url] = text; }
+			});
+			KeeMan.Install.Restarter.DebugLog("net.log", "version files: end");
+
 			foreach (InstalledPlugin ip in lInstalled)
 			{
-				// Plugins that are not in the catalog are checked via their own
-				// update URL, like KeePass' update check does.
 				CatalogPlugin cp = ip.Catalog;
-				string url = UpdateUrlOf(cp, ip);
-				if (string.IsNullOrEmpty(url)) continue;
-				if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
-				try
-				{
-					string text;
-					if (!dCache.TryGetValue(url, out text))
-					{
-						text = DownloadVersionFile(url);
-						dCache[url] = text;
-					}
-					string[] names = ((cp != null) ? new string[] { ip.Name, cp.Title, cp.Id } :
-						new string[] { ip.Name });
-					string v = ParseVersionFile(text, names);
-					if (!string.IsNullOrEmpty(v)) lResult.Add(new KeyValuePair<InstalledPlugin, string>(ip, v));
-				}
-				catch (Exception) { dCache[url] = null; }
+				string text;
+				if (!dText.TryGetValue(UpdateUrlOf(cp, ip) ?? string.Empty, out text) || (text == null)) continue;
+				string[] names = ((cp != null) ? new string[] { ip.Name, cp.Title, cp.Id } :
+					new string[] { ip.Name });
+				string v;
+				try { v = ParseVersionFile(text, names); }
+				catch (Exception) { continue; }
+				if (!string.IsNullOrEmpty(v)) lResult.Add(new KeyValuePair<InstalledPlugin, string>(ip, v));
 			}
 			return lResult;
 		}
