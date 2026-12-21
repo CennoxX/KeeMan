@@ -30,10 +30,16 @@ namespace KeeMan.Integration
 		/// <summary>Writes a cache file in DataDirectory (UTF-8 without BOM); false on errors.</summary>
 		internal static bool TryWriteCache(string strFile, string strText)
 		{
+			return TryWriteCache(strFile, new UTF8Encoding(false).GetBytes(strText));
+		}
+
+		/// <summary>Writes a cache file in DataDirectory; false on errors.</summary>
+		internal static bool TryWriteCache(string strFile, byte[] pb)
+		{
 			try
 			{
 				Directory.CreateDirectory(DataDirectory);
-				File.WriteAllText(strFile, strText, new UTF8Encoding(false));
+				File.WriteAllBytes(strFile, pb);
 				return true;
 			}
 			catch (Exception) { return false; }
@@ -46,10 +52,15 @@ namespace KeeMan.Integration
 		/// </summary>
 		internal static void TryWriteCache(string strFile, string strText, string strETag)
 		{
+			TryWriteCache(strFile, new UTF8Encoding(false).GetBytes(strText), strETag);
+		}
+
+		internal static void TryWriteCache(string strFile, byte[] pb, string strETag)
+		{
 			string strETagFile = strFile + ".etag";
 			try { if (File.Exists(strETagFile)) File.Delete(strETagFile); }
 			catch (Exception) { return; }
-			if (TryWriteCache(strFile, strText) && !string.IsNullOrEmpty(strETag)) TryWriteCache(strETagFile, strETag);
+			if (TryWriteCache(strFile, pb) && !string.IsNullOrEmpty(strETag)) TryWriteCache(strETagFile, strETag);
 		}
 
 		/// <summary>ETag of a cache file's content (see the overload of TryWriteCache

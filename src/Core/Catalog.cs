@@ -18,10 +18,16 @@ namespace KeeMan.Core
 		private static List<CatalogPlugin> g_lPlugins = null;
 		private static bool g_bFromCache = false;
 
-		/// <summary>Last catalog that passed <see cref="Attestation.VerifyCatalog"/>.</summary>
+		/// <summary>Last catalog that passed <see cref="Attestation.VerifyCatalog(byte[])"/>.</summary>
 		public static string CacheFile
 		{
 			get { return Path.Combine(Settings.DataDirectory, "plugins.json"); }
+		}
+
+		/// <summary>GitHub's attestations of <see cref="CacheFile"/>.</summary>
+		private static string CacheAttestationFile
+		{
+			get { return CacheFile + ".attestation"; }
 		}
 
 		/// <summary>Plugins loaded so far (may be null).</summary>
@@ -50,30 +56,36 @@ namespace KeeMan.Core
 		/// A downloaded catalog is only used if its attestation shows that the
 		/// index' workflow built it; otherwise this throws, also with a cache.
 		/// If GitHub cannot be asked, the cache is used as when offline.
+		/// The cache is checked against its stored attestation on every load
+		/// and ignored if that fails, as other programs can change it.
 		/// </summary>
 		public static List<CatalogPlugin> Load(bool bOnline)
 		{
-			Exception exError = null;
+			Exception exError = null, exCache = null;
+			List<CatalogPlugin> lCached = null;
+			try { lCached = ReadCache(); }
+			catch (Exception ex) { exCache = ex; }
+
 			if (bOnline)
 			{
 				try
 				{
-					// The cache only holds a verified catalog, so if the server
-					// confirms it is unchanged (ETag, 304), it needs no download
-					// and no attestation lookup.
+					// If the server confirms that the verified cache is
+					// unchanged (ETag, 304), it needs no download and no
+					// attestation lookup.
 					KeeMan.Install.Restarter.DebugLog("net.log", "catalog: start");
-					DownloadResult dl = Net.DownloadSecureIfChanged(DefaultUrl, null, Settings.TryReadCacheETag(CacheFile));
+					DownloadResult dl = Net.DownloadSecureIfChanged(DefaultUrl, null,
+						((lCached != null) ? Settings.TryReadCacheETag(CacheFile) : null));
 					if (dl.NotModified)
 					{
-						List<CatalogPlugin> lCached = Parse(File.ReadAllText(CacheFile, Encoding.UTF8));
 						Set(lCached, false);
 						return lCached;
 					}
 					byte[] pb = dl.Data;
-					string json = Net.DecodeText(pb);
-					List<CatalogPlugin> l = Parse(json);
-					Attestation.VerifyCatalog(pb);
-					Settings.TryWriteCache(CacheFile, json, dl.ETag);
+					List<CatalogPlugin> l = Parse(Net.DecodeText(pb));
+					string strAttestation = Attestation.VerifyCatalog(pb);
+					Settings.TryWriteCache(CacheAttestationFile, strAttestation);
+					Settings.TryWriteCache(CacheFile, pb, dl.ETag);
 					Set(l, false);
 					return l;
 				}
@@ -84,21 +96,26 @@ namespace KeeMan.Core
 				catch (Exception ex) { exError = ex; }
 			}
 
-			try
+			if (lCached != null)
 			{
-				if (File.Exists(CacheFile))
-				{
-					List<CatalogPlugin> l = Parse(File.ReadAllText(CacheFile, Encoding.UTF8));
-					Set(l, true);
-					return l;
-				}
+				Set(lCached, true);
+				return lCached;
 			}
-			catch (Exception ex)
-			{
-				if (exError == null) exError = ex;
-			}
+			if (exError == null) exError = exCache;
 			if (exError != null) throw exError;
 			return null; // offline requested and no cache
+		}
+
+		/// <summary>The cached catalog; null if there is none. Throws if it does
+		/// not match its attestation. Exactly the checked bytes are parsed.</summary>
+		private static List<CatalogPlugin> ReadCache()
+		{
+			if (!File.Exists(CacheFile)) return null;
+			byte[] pb = File.ReadAllBytes(CacheFile);
+			string strAttestation = Settings.TryReadCache(CacheAttestationFile);
+			if (strAttestation == null) throw new AttestationException("No attestation for the cached index.");
+			Attestation.VerifyCatalog(pb, strAttestation);
+			return Parse(Net.DecodeText(pb));
 		}
 
 		/// <summary>

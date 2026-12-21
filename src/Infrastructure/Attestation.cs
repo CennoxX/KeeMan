@@ -42,9 +42,11 @@ namespace KeeMan.Infrastructure
 		/// Looks up the attestations of the given plugins.json bytes on GitHub
 		/// and accepts the file if one of them verifies. Throws an
 		/// <see cref="AttestationException"/> if none does, a WebException if
-		/// GitHub could not be asked.
+		/// GitHub could not be asked. Returns GitHub's answer, with which
+		/// <see cref="VerifyCatalog(byte[], string)"/> can check the file
+		/// again without network access.
 		/// </summary>
-		public static void VerifyCatalog(byte[] pbFile)
+		public static string VerifyCatalog(byte[] pbFile)
 		{
 			string strHash = Integrity.Sha256Hex(pbFile).ToLowerInvariant();
 			string strApi = "https://api.github.com/repos/" + Repository + "/attestations/sha256:" + strHash;
@@ -57,7 +59,17 @@ namespace KeeMan.Infrastructure
 					throw new AttestationException("No attestation for SHA-256 " + strHash + ".");
 				throw;
 			}
+			VerifyCatalog(pbFile, json);
+			return json;
+		}
 
+		/// <summary>
+		/// Accepts the plugins.json bytes if one of the given attestations
+		/// (GitHub's answer as JSON) verifies for them; throws otherwise.
+		/// </summary>
+		public static void VerifyCatalog(byte[] pbFile, string json)
+		{
+			string strHash = Integrity.Sha256Hex(pbFile).ToLowerInvariant();
 			Dictionary<string, object> d = Json.Parse(json) as Dictionary<string, object>;
 			List<object> l = ((d != null) ? (Get(d, "attestations") as List<object>) : null);
 			if ((l == null) || (l.Count == 0))
