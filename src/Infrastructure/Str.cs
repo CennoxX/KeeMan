@@ -165,6 +165,8 @@ namespace KeeMan.Infrastructure
 		public static string Note { get { return R("Note"); } }
 		public static string Similar { get { return R("Similar"); } }
 		public static string Website { get { return R("Website"); } }
+		public static string LastChanged { get { return R("LastChanged"); } }
+		public static string Discontinued { get { return R("Discontinued"); } }
 		public static string SourceCode { get { return R("SourceCode"); } }
 		public static string InstalledFile { get { return R("InstalledFile"); } }
 		public static string IntegrityLabel { get { return R("IntegrityLabel"); } }

@@ -471,7 +471,8 @@ namespace KeeMan.UI
 			// string[] overload: Join(string, object[]) returns "" if the first element is null
 			return string.Join("|", new string[] { RowKey(r), r.Status, r.InstalledVersion, r.AvailableVersion,
 				(cp != null) ? string.Join("|", new string[] { cp.Description, cp.Note, cp.Website, cp.SourceCode,
-					cp.ResolvedDownloadUrl, cp.UpdateUrl, string.Join(",", cp.Similar.ToArray()) }) : null,
+					cp.ResolvedDownloadUrl, cp.UpdateUrl, string.Join(",", cp.Similar.ToArray()),
+					cp.Released.HasValue ? cp.Released.Value.ToString("yyyy-MM-dd") : null, cp.Discontinued.ToString() }) : null,
 				(r.Inst != null) ? (r.Inst.Description + "|" + r.Inst.FilePath) : null,
 				((pc != null) && (pc.Hash != null)) ? pc.Hash.ToString() : null });
 		}
@@ -658,11 +659,16 @@ namespace KeeMan.UI
 					if (s != null) AppendPluginLink(s.Title, s.Id);
 					else AppendText(cp.Similar[i], FontStyle.Regular, 0);
 				}
-				AppendText("\n\n", FontStyle.Regular, 0);
+				AppendText("\n", FontStyle.Regular, 0);
 			}
 
 			if (cp != null)
 			{
+				// "Last changed: <date> (discontinued)"; only one part if the other is unknown
+				string strChanged = (cp.Released.HasValue ? cp.Released.Value.ToShortDateString() : null);
+				if (cp.Discontinued)
+					strChanged = ((strChanged != null) ? (strChanged + " (" + Str.Discontinued + ")") : Str.Discontinued);
+				AppendField(Str.LastChanged, strChanged);
 				AppendField(Str.Website, cp.Website);
 				// {major}.{minor}... filled in like the download (null if unknown)
 				AppendField(Str.SourceCode, VersionUtil.FillTemplate(cp.SourceCode, cp.Version));

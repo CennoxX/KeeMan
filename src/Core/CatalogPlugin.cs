@@ -23,6 +23,10 @@ namespace KeeMan.Core
 		public string PluginName;
 		/// <summary>SHA-256 of the file behind the download URL for <see cref="Version"/>.</summary>
 		public string Sha256;
+		/// <summary>Publication date of the download for <see cref="Version"/>, or null.</summary>
+		public DateTime? Released;
+		/// <summary>The plugin is no longer developed.</summary>
+		public bool Discontinued;
 		/// <summary>URL of the plugin's PNG icon (32x32), or null.</summary>
 		public string IconUrl;
 		/// <summary>SHA-256 (lower-case hex) of the icon file.</summary>
@@ -88,6 +92,12 @@ namespace KeeMan.Core
 			p.Authors = Catalog.SplitLines(Json.GetStringList(d, "authors"));
 			p.Languages = Json.GetStringList(d, "language");
 			p.Similar = Json.GetStringList(d, "similar");
+			DateTime dtReleased;
+			if (DateTime.TryParseExact(Json.GetString(d, "released"), "yyyy-MM-dd",
+				System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dtReleased))
+				p.Released = dtReleased;
+			object oDiscontinued;
+			p.Discontinued = (d.TryGetValue("discontinued", out oDiscontinued) && (oDiscontinued is bool) && (bool)oDiscontinued);
 			// Icon: only an https URL with a well-formed SHA-256 (the hash comes
 			// from the attested index and is checked against the downloaded file)
 			Dictionary<string, object> dIcon;

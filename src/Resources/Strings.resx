@@ -102,6 +102,12 @@
   <data name="Website" xml:space="preserve">
     <value>Website</value>
   </data>
+  <data name="LastChanged" xml:space="preserve">
+    <value>Last changed</value>
+  </data>
+  <data name="Discontinued" xml:space="preserve">
+    <value>discontinued</value>
+  </data>
   <data name="SourceCode" xml:space="preserve">
     <value>Source code</value>
   </data>
