@@ -153,6 +153,92 @@ namespace KeeMan.Core
 			return null;
 		}
 
+		// ---- plugin icons (PNG), cached in DataDirectory\icons as <sha256>.png ----
+
+		private static string IconDirectory
+		{
+			get { return Path.Combine(Settings.DataDirectory, "icons"); }
+		}
+
+		private static string IconPath(CatalogPlugin cp)
+		{
+			return Path.Combine(IconDirectory, cp.IconSha256 + ".png");
+		}
+
+		private static bool IsIconData(byte[] pb, string strSha256)
+		{
+			return ((pb != null) && (pb.Length >= 8) && (pb.Length <= 64 * 1024) &&
+				(pb[0] == 0x89) && (pb[1] == 0x50) && (pb[2] == 0x4E) && (pb[3] == 0x47) && // "\x89PNG"
+				string.Equals(Integrity.Sha256Hex(pb), strSha256, StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>Cached icon of a catalog plugin, or null if it has none or it is not cached (yet).</summary>
+		public static System.Drawing.Image GetIcon(CatalogPlugin cp)
+		{
+			if ((cp == null) || (cp.IconSha256 == null)) return null;
+			try
+			{
+				string p = IconPath(cp);
+				if (!File.Exists(p)) return null;
+				byte[] pb = File.ReadAllBytes(p);
+				if (!IsIconData(pb, cp.IconSha256)) return null;
+				using (MemoryStream ms = new MemoryStream(pb))
+				using (System.Drawing.Image img = System.Drawing.Image.FromStream(ms))
+				{
+					return new System.Drawing.Bitmap(img); // independent of the stream
+				}
+			}
+			catch (Exception) { return null; }
+		}
+
+		/// <summary>
+		/// Downloads the icons that are not cached yet (only PNG files whose
+		/// SHA-256 matches the attested catalog) and removes cached icons the
+		/// catalog no longer names; returns how many were added.
+		/// </summary>
+		public static int DownloadMissingIcons(List<CatalogPlugin> l)
+		{
+			if (l == null) return 0;
+			List<CatalogPlugin> lWithIcon = l.Where(cp => cp.IconSha256 != null).ToList();
+			List<CatalogPlugin> lMissing = lWithIcon.Where(cp => !File.Exists(IconPath(cp)))
+				.GroupBy(cp => cp.IconSha256).Select(g => g.First()).ToList();
+			int n = 0;
+			System.Threading.Tasks.Parallel.ForEach(lMissing,
+				new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, delegate(CatalogPlugin cp)
+			{
+				try
+				{
+					DownloadResult dl = Net.Download(cp.IconUrl, "image/png", 10000);
+					if (!IsIconData(dl.Data, cp.IconSha256)) return;
+					Directory.CreateDirectory(IconDirectory);
+					File.WriteAllBytes(IconPath(cp), dl.Data);
+					System.Threading.Interlocked.Increment(ref n);
+				}
+				catch (Exception) { } // offline: the next time
+			});
+
+			// Old icons (changed or removed in the catalog); only with a full catalog
+			if (lWithIcon.Count > 0)
+			{
+				HashSet<string> hKeep = new HashSet<string>(lWithIcon.Select(cp => cp.IconSha256 + ".png"),
+					StringComparer.OrdinalIgnoreCase);
+				try
+				{
+					if (Directory.Exists(IconDirectory))
+					{
+						foreach (string f in Directory.GetFiles(IconDirectory, "*.png"))
+						{
+							if (hKeep.Contains(Path.GetFileName(f))) continue;
+							try { File.Delete(f); }
+							catch (Exception) { }
+						}
+					}
+				}
+				catch (Exception) { }
+			}
+			return n;
+		}
+
 		// ---- Live version files (KeePass update-info format) ----
 
 		/// <summary>

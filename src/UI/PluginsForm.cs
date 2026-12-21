@@ -238,6 +238,7 @@ namespace KeeMan.UI
 				SafeInvoke(delegate
 				{
 					ApplyCatalog(l);
+					LoadIcons();
 					if (exLoad != null)
 					{
 						SetBusy(false, Str.CatalogLoadFailed + " " + exLoad.Message);
@@ -801,19 +802,39 @@ namespace KeeMan.UI
 			return ((p.Length > 0) && (p.Trim('0').Length == 0));
 		}
 
-		/// <summary>Plugin's own small icon if installed, otherwise KeePass' default icons.</summary>
+		/// <summary>
+		/// The plugin's own small icon if installed, otherwise the icon from the
+		/// plugin index (once cached), otherwise KeePass' default icon.
+		/// </summary>
 		private int IconIndex(PluginRow r)
 		{
 			string key;
 			Image img = null;
-			if ((r.Inst != null) && (r.Inst.SmallIcon != null))
+			int i;
+			bool bOwnIcon = ((r.Inst != null) && (r.Inst.SmallIcon != null));
+			if (!bOwnIcon && (r.Cat != null) && (r.Cat.IconSha256 != null))
+			{
+				key = "cat:" + r.Cat.IconSha256;
+				if (m_dIconIndex.TryGetValue(key, out i)) return i;
+				using (Image imgCat = Catalog.GetIcon(r.Cat))
+				{
+					if (imgCat != null)
+					{
+						m_ilIcons.Images.Add(ScaleIcon(imgCat, m_ilIcons.ImageSize));
+						i = m_ilIcons.Images.Count - 1;
+						m_dIconIndex[key] = i;
+						return i;
+					}
+				}
+			}
+
+			if (bOwnIcon)
 			{
 				key = "inst:" + r.Inst.FilePath;
 				img = r.Inst.SmallIcon;
 			}
 			else key = "B16x16_BlockDevice"; // KeePass' default plugin icon
 
-			int i;
 			if (m_dIconIndex.TryGetValue(key, out i)) return i;
 			if (img == null) img = KpImage(key);
 			if (img == null) return -1;
@@ -821,6 +842,61 @@ namespace KeeMan.UI
 			i = m_ilIcons.Images.Count - 1;
 			m_dIconIndex[key] = i;
 			return i;
+		}
+
+		/// <summary>
+		/// The 32x32 index icon in the list's size (16x16 at 100 %). Icons that
+		/// are 16x16 pixel art doubled (each 2x2 block one color) are halved
+		/// pixel-exact, others smoothly.
+		/// </summary>
+		private static Image ScaleIcon(Image img, Size sz)
+		{
+			Bitmap bmp = new Bitmap(sz.Width, sz.Height);
+			Bitmap bmpSrc = (img as Bitmap);
+			if ((img.Width == sz.Width * 2) && (img.Height == sz.Height * 2) && IsDoubled(bmpSrc))
+			{
+				// Pixel copy: drawing would round semi-transparent colors
+				for (int y = 0; y < sz.Height; ++y)
+				{
+					for (int x = 0; x < sz.Width; ++x) bmp.SetPixel(x, y, bmpSrc.GetPixel(x * 2, y * 2));
+				}
+				return bmp;
+			}
+			using (Graphics g = Graphics.FromImage(bmp))
+			{
+				g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+				g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+				g.DrawImage(img, new Rectangle(0, 0, sz.Width, sz.Height));
+			}
+			return bmp;
+		}
+
+		private static bool IsDoubled(Bitmap bmp)
+		{
+			if ((bmp == null) || ((bmp.Width % 2) != 0) || ((bmp.Height % 2) != 0)) return false;
+			for (int y = 0; y < bmp.Height; y += 2)
+			{
+				for (int x = 0; x < bmp.Width; x += 2)
+				{
+					Color c = bmp.GetPixel(x, y);
+					if ((bmp.GetPixel(x + 1, y) != c) || (bmp.GetPixel(x, y + 1) != c) || (bmp.GetPixel(x + 1, y + 1) != c))
+						return false;
+				}
+			}
+			return true;
+		}
+
+		/// <summary>Icons not cached yet: downloaded in the background, then shown.</summary>
+		private void LoadIcons()
+		{
+			List<CatalogPlugin> l = m_lCatalog;
+			ThreadPool.QueueUserWorkItem(delegate(object o)
+			{
+				int n = 0;
+				try { n = Catalog.DownloadMissingIcons(l); }
+				catch (Exception) { }
+				if (n > 0) SafeInvoke(delegate { if (!m_bBusy) FillList(); });
+			});
 		}
 
 		// ------------------------------------------------------------ actions

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 using KeeMan.Infrastructure;
 using KeeMan.Install;
@@ -22,6 +23,10 @@ namespace KeeMan.Core
 		public string PluginName;
 		/// <summary>SHA-256 of the file behind the download URL for <see cref="Version"/>.</summary>
 		public string Sha256;
+		/// <summary>URL of the plugin's PNG icon (32x32), or null.</summary>
+		public string IconUrl;
+		/// <summary>SHA-256 (lower-case hex) of the icon file.</summary>
+		public string IconSha256;
 		public List<string> Authors = new List<string>();
 		public List<string> Languages = new List<string>();
 		public List<string> Similar = new List<string>();
@@ -83,6 +88,20 @@ namespace KeeMan.Core
 			p.Authors = Catalog.SplitLines(Json.GetStringList(d, "authors"));
 			p.Languages = Json.GetStringList(d, "language");
 			p.Similar = Json.GetStringList(d, "similar");
+			// Icon: only an https URL with a well-formed SHA-256 (the hash comes
+			// from the attested index and is checked against the downloaded file)
+			Dictionary<string, object> dIcon;
+			object oIcon;
+			if (d.TryGetValue("icon", out oIcon) && ((dIcon = (oIcon as Dictionary<string, object>)) != null))
+			{
+				string strFile = Json.GetString(dIcon, "file"), strSha = Json.GetString(dIcon, "sha256");
+				if (!string.IsNullOrEmpty(strFile) && strFile.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+					(strSha != null) && System.Text.RegularExpressions.Regex.IsMatch(strSha, "^[0-9a-fA-F]{64}$"))
+				{
+					p.IconUrl = strFile;
+					p.IconSha256 = strSha.ToLowerInvariant();
+				}
+			}
 			if (string.IsNullOrEmpty(p.Title)) p.Title = (p.Id ?? "?");
 			if (string.IsNullOrEmpty(p.Group)) p.Group = "Other";
 			return p;
