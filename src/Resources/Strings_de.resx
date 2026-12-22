@@ -231,6 +231,21 @@
   <data name="LookupFailedCauses" xml:space="preserve">
     <value>Meist ist der Server ausgelastet oder sein Abfragelimit erreicht (GitHub erlaubt 60 Abfragen pro Stunde). Die Datei selbst ist ungeprüft. Im Zweifel warte und versuche es später erneut.</value>
   </data>
+  <data name="OriginUnlistedFmt" xml:space="preserve">
+    <value>Der Eintrag von {0} auf keepass.info nennt die Quelle dieses Downloads nicht:</value>
+  </data>
+  <data name="OriginUnlistedCauses" xml:space="preserve">
+    <value>Vielleicht ist das Plugin umgezogen, es kann aber auch der Plugin-Index manipuliert worden sein, um eine andere Datei unterzuschieben. Ein Plugin läuft in KeePass mit vollem Zugriff auf die Datenbanken und Passwörter. Im Zweifel nicht installieren und den Eintrag des Plugins auf keepass.info ansehen:</value>
+  </data>
+  <data name="OriginLookupFailedFmt" xml:space="preserve">
+    <value>Ob dieser Download von {0} aus der auf keepass.info genannten Quelle stammt, ließ sich nicht prüfen ({1}):</value>
+  </data>
+  <data name="OriginLookupFailedHint" xml:space="preserve">
+    <value>Meist ist keepass.info nur vorübergehend nicht erreichbar. Im Zweifel warte und versuche es später erneut oder vergleiche mit dem Eintrag des Plugins auf keepass.info:</value>
+  </data>
+  <data name="OriginCancelled" xml:space="preserve">
+    <value>Abgebrochen, weil keepass.info die Quelle des Downloads nicht bestätigt.</value>
+  </data>
   <data name="Expected" xml:space="preserve">
     <value>Erwartet</value>
   </data>

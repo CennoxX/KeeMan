@@ -65,9 +65,10 @@ namespace KeeMan.Install
 		/// returns true to continue anyway. Null: a mismatch always cancels.</param>
 		/// <param name="fConfirmInsecure">Asked (with the question text) whenever
 		/// the file was transferred without encryption, even if a hash matches,
-		/// and when the catalog's hash is only for an older version and no other
-		/// source confirms the file; returns true to continue anyway. Null: such
-		/// a download cancels.</param>
+		/// when the catalog's hash is only for an older version and no other
+		/// source confirms the file, and when the plugin's entry on keepass.info
+		/// does not name the download's origin; returns true to continue anyway.
+		/// Null: such a download cancels.</param>
 		public static PendingChange Stage(CatalogPlugin cp, InstalledPlugin ip, Func<HashResult, bool> fConfirmMismatch,
 			Func<string, bool> fConfirmInsecure = null)
 		{
@@ -76,7 +77,11 @@ namespace KeeMan.Install
 
 			string url, strVersion;
 			PayloadType t;
+			string strFirst = cp.ResolvedDownloadUrl;
+			bool bListed = (string.IsNullOrEmpty(strFirst) || CheckOrigin(cp, strFirst, fConfirmInsecure));
 			DownloadResult dl = DownloadPlugin(cp, out url, out strVersion, out t);
+			// Fallback to another address; not asked twice about the same plugin
+			if (bListed && (url != strFirst)) CheckOrigin(cp, url, fConfirmInsecure);
 			HashResult hr = Verify(cp, ip, url, dl, fConfirmMismatch, fConfirmInsecure);
 
 			StagingArea sa = StagingArea.Create(SafeName(cp.Id ?? cp.Title) + "-" +
@@ -104,6 +109,21 @@ namespace KeeMan.Install
 			// would load both.
 			if ((ip != null) && !string.IsNullOrEmpty(ip.FilePath) && !bReplaced) pc.DeleteFiles.Add(ip.FilePath);
 			return pc;
+		}
+
+		/// <summary>
+		/// Checks that the plugin's entry on keepass.info names the origin of the
+		/// address. If not (or if keepass.info cannot be read), asks the user:
+		/// returns false to continue anyway, else throws OperationCanceledException.
+		/// </summary>
+		private static bool CheckOrigin(CatalogPlugin cp, string url, Func<string, bool> fConfirm)
+		{
+			string strError = null;
+			try { if (Origin.IsListed(Origin.GetPage(), cp.Id, url)) return true; }
+			catch (Exception ex) { strError = ex.Message; }
+			if ((fConfirm == null) || !fConfirm(OriginQuestion(cp, url, strError)))
+				throw new OperationCanceledException(Str.OriginCancelled);
+			return false;
 		}
 
 		/// <summary>
@@ -522,6 +542,18 @@ namespace KeeMan.Install
 			return string.Format(Str.UncheckedIntroFmt, (cp != null) ? cp.Title : "?",
 				hr.UncheckedCatalogSource, (cp != null) ? cp.Version : "?") +
 				"\r\n\r\n" + Str.UncheckedCauses + "\r\n\r\n" + Str.MismatchAsk;
+		}
+
+		/// <param name="strError">Why keepass.info could not be read; null if it
+		/// was read and does not name the address.</param>
+		internal static string OriginQuestion(CatalogPlugin cp, string url, string strError)
+		{
+			Uri u;
+			string strUrl = (Uri.TryCreate(url, UriKind.Absolute, out u) ? u.AbsoluteUri : OpsFile.OneLine(url));
+			return ((strError != null) ? string.Format(Str.OriginLookupFailedFmt, cp.Title, strError) :
+				string.Format(Str.OriginUnlistedFmt, cp.Title)) + "\r\n    " + strUrl + "\r\n\r\n" +
+				((strError != null) ? Str.OriginLookupFailedHint : Str.OriginUnlistedCauses) +
+				"\r\n    " + Catalog.PluginPageUrl(cp.Id) + "\r\n\r\n" + Str.MismatchAsk;
 		}
 
 		internal static string LookupFailedQuestion(CatalogPlugin cp, HashResult hr)

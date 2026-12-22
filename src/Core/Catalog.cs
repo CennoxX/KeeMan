@@ -128,7 +128,7 @@ namespace KeeMan.Core
 			string s = strId ?? string.Empty;
 			int i = s.IndexOf("_fork", StringComparison.Ordinal);
 			if (i > 0) s = s.Substring(0, i);
-			return "https://keepass.info/plugins.html#" + Uri.EscapeDataString(s);
+			return Origin.PageUrl + "#" + Uri.EscapeDataString(s);
 		}
 
 		/// <summary>Entries with line breaks (e.g. several authors in one

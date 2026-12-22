@@ -231,6 +231,21 @@
   <data name="LookupFailedCauses" xml:space="preserve">
     <value>Usually the server is busy or its query limit has been reached (GitHub allows 60 queries per hour). The file itself has not been checked. If in doubt, wait and try again later.</value>
   </data>
+  <data name="OriginUnlistedFmt" xml:space="preserve">
+    <value>The entry of {0} on keepass.info does not name the place this download comes from:</value>
+  </data>
+  <data name="OriginUnlistedCauses" xml:space="preserve">
+    <value>The plugin may have moved, but the plugin index may also have been manipulated to deliver a different file. A plugin runs inside KeePass with full access to your databases and passwords. If in doubt, don't install it and check the plugin's entry on keepass.info:</value>
+  </data>
+  <data name="OriginLookupFailedFmt" xml:space="preserve">
+    <value>Whether this download of {0} comes from the place named on keepass.info could not be checked ({1}):</value>
+  </data>
+  <data name="OriginLookupFailedHint" xml:space="preserve">
+    <value>Usually keepass.info is just temporarily unreachable. If in doubt, wait and try again later, or compare with the plugin's entry on keepass.info:</value>
+  </data>
+  <data name="OriginCancelled" xml:space="preserve">
+    <value>Cancelled because the origin of the download is not confirmed by keepass.info.</value>
+  </data>
   <data name="Expected" xml:space="preserve">
     <value>Expected</value>
   </data>

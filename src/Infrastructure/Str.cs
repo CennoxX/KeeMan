@@ -209,6 +209,11 @@ namespace KeeMan.Infrastructure
 		public static string HashLookupFailedFmt { get { return R("HashLookupFailedFmt"); } }
 		public static string LookupFailedIntroFmt { get { return R("LookupFailedIntroFmt"); } }
 		public static string LookupFailedCauses { get { return R("LookupFailedCauses"); } }
+		public static string OriginUnlistedFmt { get { return R("OriginUnlistedFmt"); } }
+		public static string OriginUnlistedCauses { get { return R("OriginUnlistedCauses"); } }
+		public static string OriginLookupFailedFmt { get { return R("OriginLookupFailedFmt"); } }
+		public static string OriginLookupFailedHint { get { return R("OriginLookupFailedHint"); } }
+		public static string OriginCancelled { get { return R("OriginCancelled"); } }
 		public static string Expected { get { return R("Expected"); } }
 		public static string Actual { get { return R("Actual"); } }
 		public static string LanguageNoHash { get { return R("LanguageNoHash"); } }

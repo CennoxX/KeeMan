@@ -26,6 +26,7 @@ Plugins come from the [KeePass Plugin Index](https://github.com/CennoxX/KeePass-
 - **Downloads are checked**: plugins against the checksums published on the KeePass website, in GitHub releases or by the plugin itself, translations against the checksum published by SourceForge. If a checksum doesn't match, KeeMan warns and installs only after confirmation.
 - **The plugin index** (`plugins.json` with its checksums) is only used if its [GitHub attestation](https://github.com/CennoxX/KeePass-Plugin-Index#authenticity) shows that the index' update workflow built exactly this file. Checked are the Sigstore signature, certificate and transparency log entry.
 - **KeePass updates** are only installed if the checksum published on the KeePass website matches and the file is signed by the same publisher as KeePass.
+- **The download's origin** (e.g. the GitHub repository) must be named in the plugin's entry on the [KeePass website](https://keepass.info/plugins.html). Otherwise KeeMan warns and installs only after confirmation, so a manipulated plugin index cannot silently redirect to another place.
 - **Unencrypted downloads** (`http://`) are only installed after a warning.
 - **Changes**: only KeePass' folder is changed, a plugin completely or not at all. Admin rights are only requested if really needed.
 - **Restart**: KeePass exits normally, then a helper applies the changes and starts KeePass again. The master password is kept only encrypted for the current Windows user and deleted before KeePass starts.
