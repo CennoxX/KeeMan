@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 using KeePass;
@@ -156,12 +157,20 @@ namespace KeeMan.UI
 		/// <summary>What is known right away (cache), then online in the background (Shown).</summary>
 		protected override void OnWindowLoad()
 		{
-			List<CatalogPlugin> l = Languages.Current;
-			if (l == null)
-			{
-				try { l = Languages.Load(false); }
-				catch (Exception) { l = null; }
-			}
+			m_bCachePending = !m_tCached.IsCompleted;
+			ApplyLanguages(m_bCachePending ? null : m_tCached.Result);
+		}
+
+		/// <summary>The known translations (loaded or cached; null if none), read
+		/// on a worker thread while the window is built.</summary>
+		private readonly Task<List<CatalogPlugin>> m_tCached =
+			Task.Factory.StartNew<List<CatalogPlugin>>(Languages.CurrentOrCached);
+		/// <summary><see cref="m_tCached"/> is not shown yet.</summary>
+		private bool m_bCachePending = false;
+
+		/// <summary>Takes the translations (if loaded) and refills the list.</summary>
+		private void ApplyLanguages(List<CatalogPlugin> l)
+		{
 			if (l != null) m_lAvailable = l;
 			RebuildRows();
 			FillList();
@@ -195,17 +204,26 @@ namespace KeeMan.UI
 			SetBusy(true, null);
 			m_bLoading = true;
 			ShowBusyStatus((m_lRows.Count > 1), Str.LoadingLanguages);
+			bool bCachePending = m_bCachePending;
+			m_bCachePending = false;
 			ThreadPool.QueueUserWorkItem(delegate(object o)
 			{
 				List<CatalogPlugin> l = null;
+				if (bCachePending)
+				{
+					List<CatalogPlugin> lCached = m_tCached.Result;
+					SafeInvoke(delegate
+					{
+						ApplyLanguages(lCached);
+						ShowBusyStatus((m_lRows.Count > 1), Str.LoadingLanguages);
+					});
+				}
 				if (TestLoadDelayMs > 0) Thread.Sleep(TestLoadDelayMs);
 				try { l = Languages.Load(true); }
 				catch (Exception) { }
 				SafeInvoke(delegate
 				{
-					if (l != null) m_lAvailable = l;
-					RebuildRows();
-					FillList();
+					ApplyLanguages(l);
 					SetBusy(false, null);
 					UpdateStatusText();
 					if (m_bRevealed) FocusUpdateIfWanted();

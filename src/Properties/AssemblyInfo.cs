@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("KeeMan")]
-[assembly: AssemblyDescription("Update manager for KeePass: search, install, update and uninstall plugins.")]
+[assembly: AssemblyDescription("KeeMan, the KeePass Update Manager, finds, installs, updates and removes plugins, translations and KeePass itself, all without leaving KeePass. Downloads are verified before installation. Updates are found automatically, and KeePass can restart without asking for your master password.")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("CennoxX")]
 // KeePass requires the product name "KeePass Plugin".

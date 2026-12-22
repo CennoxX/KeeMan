@@ -202,6 +202,15 @@ namespace KeeMan.UI
 		}
 
 		/// <summary>
+		/// Double-buffered like KeePass' own lists: owner-drawing themes (e.g.
+		/// KeeTheme) would otherwise flicker on hovering and scrolling.
+		/// </summary>
+		private sealed class BufferedListView : ListView
+		{
+			public BufferedListView() { this.DoubleBuffered = true; }
+		}
+
+		/// <summary>
 		/// The list with the columns name, installed, available, author and
 		/// status (widths unscaled) and an empty 16x16 image list, inside a
 		/// padded panel that is returned.
@@ -212,7 +221,7 @@ namespace KeeMan.UI
 			il.ColorDepth = ColorDepth.Depth32Bit;
 			il.ImageSize = new Size(Sx(16), Sy(16));
 
-			m_lv = new ListView();
+			m_lv = new BufferedListView();
 			m_lv.Dock = DockStyle.Fill;
 			m_lv.View = View.Details;
 			m_lv.FullRowSelect = true;
@@ -324,10 +333,14 @@ namespace KeeMan.UI
 				// data is loaded, at most StartupWaitMs; then it shows the cached
 				// state and keeps loading (status line).
 				ReloadData();
+				int nWaitMs = RemainingStartupWaitMs(StartupWaitMs, (m_fStartupStatus != null));
+				// Building the window took the whole wait: not via the timer, which
+				// only fires once no other messages are waiting
+				if (nWaitMs <= 1) Reveal();
 				if (!m_bRevealed)
 				{
 					m_tmrReveal = new System.Windows.Forms.Timer();
-					m_tmrReveal.Interval = RemainingStartupWaitMs(StartupWaitMs, (m_fStartupStatus != null));
+					m_tmrReveal.Interval = nWaitMs;
 					m_tmrReveal.Tick += delegate(object s2, EventArgs e2) { Reveal(); };
 					m_tmrReveal.Start();
 					WatchStartupCancel();
@@ -499,6 +512,8 @@ namespace KeeMan.UI
 		protected void Reveal()
 		{
 			if (m_bRevealed || m_bStartupCancelled || m_bClosed) return;
+			StartupStatus ss = (m_slStartupStatus as StartupStatus);
+			if ((ss != null) && ss.Cancelled) return; // WatchStartupCancel closes the window
 			m_bRevealed = true;
 			if (m_tmrReveal != null) { m_tmrReveal.Stop(); m_tmrReveal.Dispose(); m_tmrReveal = null; }
 			this.PerformLayout();

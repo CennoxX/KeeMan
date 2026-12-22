@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 using KeePass;
@@ -202,21 +203,23 @@ namespace KeeMan.UI
 
 		// ------------------------------------------------------------ data
 
+		/// <summary>The known catalog (loaded or cached; null if none), read on a
+		/// worker thread while the window is built: checking the cache's
+		/// attestation takes a moment.</summary>
+		private readonly Task<List<CatalogPlugin>> m_tCached =
+			Task.Factory.StartNew<List<CatalogPlugin>>(Catalog.CurrentOrCached);
+
 		private void LoadData(bool bOnline)
 		{
 			if (m_bBusy) return;
 
 			// Show what is known right away (loaded or cached catalog), then
 			// refresh online in the background.
+			bool bCachePending = false;
 			if (m_lRows.Count == 0)
 			{
-				List<CatalogPlugin> lQuick = Catalog.Current;
-				if (lQuick == null)
-				{
-					try { lQuick = Catalog.Load(false); }
-					catch (Exception) { lQuick = null; }
-				}
-				ApplyCatalog(lQuick);
+				bCachePending = !m_tCached.IsCompleted;
+				if (!bCachePending) ApplyCatalog(m_tCached.Result);
 			}
 
 			SetBusy(true, null);
@@ -227,6 +230,15 @@ namespace KeeMan.UI
 			{
 				List<CatalogPlugin> l = null;
 				Exception exLoad = null;
+				if (bCachePending)
+				{
+					List<CatalogPlugin> lCached = m_tCached.Result;
+					SafeInvoke(delegate
+					{
+						ApplyCatalog(lCached);
+						ShowBusyStatus((m_lCatalog.Count > 0), Str.LoadingCatalog);
+					});
+				}
 				if (TestLoadDelayMs > 0) Thread.Sleep(TestLoadDelayMs);
 				try
 				{
