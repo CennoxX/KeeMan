@@ -16,9 +16,11 @@ Plugins come from the [KeePass Plugin Index](https://github.com/CennoxX/KeePass-
 
 ## Screenshots
 
-| Language dialog | Update check |
-| --- | --- |
-| ![Language dialog](docs/screenshot-languages.png) | ![Update check](docs/screenshot-updates.png) |
+| | Before | After |
+| --- | --- | --- |
+| **Plugins** | ![Plugin dialog without KeeMan](docs/screenshot-plugins-old.png) | ![Plugin dialog with KeeMan](docs/screenshot-plugins.png) |
+| **Translations** | ![Language dialog without KeeMan](docs/screenshot-languages-old.png) | ![Language dialog with KeeMan](docs/screenshot-languages.png) |
+| **Update check** | ![Update check without KeeMan](docs/screenshot-updates-old.png) | ![Update check with KeeMan](docs/screenshot-updates.png) |
 
 ## Security
 
