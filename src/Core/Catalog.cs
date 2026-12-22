@@ -243,9 +243,9 @@ namespace KeeMan.Core
 				{
 					if (Directory.Exists(IconDirectory))
 					{
-						foreach (string f in Directory.GetFiles(IconDirectory, "*.png"))
+						foreach (string f in Directory.GetFiles(IconDirectory, "*.png")
+							.Where(x => !hKeep.Contains(Path.GetFileName(x))))
 						{
-							if (hKeep.Contains(Path.GetFileName(f))) continue;
 							try { File.Delete(f); }
 							catch (Exception) { }
 						}
